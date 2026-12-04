@@ -456,6 +456,9 @@
   .grad-seed-row{ display:none; justify-content:flex-end; align-items:center; gap:6px; margin:-6px 0 10px; }
   .grad-seed-row.on{ display:flex; }
   .grad-seed-icon{ width:22px; height:22px; display:block; transition:filter .2s ease, opacity .2s ease; }
+  /* 更多设置里的「银色瓜子」统一用图标代替文字 */
+  .mf-seed-ico{ display:inline-block; width:20px; height:20px; vertical-align:-4px; margin:0 1px;
+    background:url(data:image/webp;base64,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) center/contain no-repeat; }
   .grad-seed-label{ font-size:12px; font-weight:800; color:#5b6672; letter-spacing:.02em; }
   .grad-seed-row.off .grad-seed-icon{ filter:grayscale(1); opacity:.35; }
   .grad-seed-row.off .grad-seed-label{ color:#b3ab9b; }
@@ -4569,14 +4572,14 @@
     </div>
     <div class="mf-toggle-row">
       <div>
-        <div class="mf-toggle-label">默认使用银色瓜子</div>
+        <div class="mf-toggle-label">默认使用<span class="mf-seed-ico" role="img" aria-label="银色瓜子"></span></div>
         <div class="mf-toggle-hint" id="mfDefaultSeedHint">开启</div>
       </div>
       <div class="mf-switch" id="mfDefaultSeedSwitch"></div>
     </div>
     <div class="mf-toggle-row">
       <div>
-        <div class="mf-toggle-label">银色瓜子影响毕业判定</div>
+        <div class="mf-toggle-label"><span class="mf-seed-ico" role="img" aria-label="银色瓜子"></span>影响毕业判定</div>
         <div class="mf-toggle-hint" id="mfSeedGradHint">关闭</div>
       </div>
       <div class="mf-switch" id="mfSeedGradSwitch"></div>
@@ -9968,8 +9971,11 @@ document.getElementById('pwaBannerCloseBtn').onclick = ()=>{ hidePwaBanner(); };
     // 兜底：rAF 被挂起(比如动画途中标签页切后台)也不能让刷新永远卡住不触发
     setTimeout(finishOnce, dur + 800);
   }
+  // "到顶"留 1px 容差：手机上收起软键盘（比如刚在搜索框里选完宝可梦）后，页面常会停在 0.3/0.5px
+  // 这种小数滚动位置——看起来就在最顶上，严格 >0 会把手势整个拦掉，表现成"选了宝可梦后下拉刷新失效"
+  const TOP_EPS = 1;
   function onStart(e){
-    if(anyModalOpen() || scrollCtxTop() > 0){ active = false; return; }
+    if(anyModalOpen() || scrollCtxTop() > TOP_EPS){ active = false; return; }
     const y = e.touches[0].clientY;
     const hRect = headerEl ? headerEl.getBoundingClientRect() : null;
     if(!hRect || y > hRect.bottom){ active = false; return; }
@@ -9980,7 +9986,7 @@ document.getElementById('pwaBannerCloseBtn').onclick = ()=>{ hidePwaBanner(); };
   function onMove(e){
     if(!active) return;
     const dy = e.touches[0].clientY - startY;
-    if(dy <= 0 || scrollCtxTop() > 0 || anyModalOpen()){ reset(); return; }
+    if(dy <= 0 || scrollCtxTop() > TOP_EPS || anyModalOpen()){ reset(); return; }
     e.preventDefault();
     resisted = Math.min(hideDist() + 70, dy * 0.5);
     setBar(resisted - hideDist(), false);
@@ -13087,6 +13093,10 @@ function renderPkDropdownGeneric(inputId, dropdownId){
         el.onclick = ()=>{
           state.pkSearchText = '';
           selectPokemon(dex);
+          // 选完就让搜索框失焦：手机上软键盘会一直开着、页面被顶出一点小数滚动，
+          // 顶部的下拉刷新手势会因此认为"不在顶部"而失效
+          const inpEl = document.getElementById(inputId);
+          if(inpEl && document.activeElement === inpEl) inpEl.blur();
           // 盒子详情页的种族选择：点下拉项这一刻就是"选择完成"，立刻写回盒子条目，
           // 不等失焦——失焦晚于滑动切换/关闭时会来不及触发，导致改动丢失
           if(dropdownId==='boxdet-speciesDropdown' && typeof boxDetailEntryId!=='undefined' && boxDetailEntryId){
