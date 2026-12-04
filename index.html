@@ -9620,6 +9620,13 @@ function applyMergedData(cloud){
     try{ localStorage.setItem(PREFS_KEY, JSON.stringify(userPrefs)); }catch(e){}
     cloudTsSet('prefs', cloud.prefs.prefsTs);
     }
+    // 头像兜底：设置页没有"清空头像"的操作，所以本地是空、云端有值只可能是本地丢了（见 loadUserPrefs 的注释），
+    // 不看时间戳直接拿云端的回来，并标脏让融合后的回推把它写稳
+    if(!userPrefs.avatarDex && typeof cloud.prefs.avatarDex==='string' && cloud.prefs.avatarDex){
+      userPrefs.avatarDex = cloud.prefs.avatarDex;
+      userPrefs.avatarShiny = !!cloud.prefs.avatarShiny;
+      saveUserPrefs();
+    }
     // 岛屿标签走自己独立的 localStorage、不挂在 userPrefs 下（见 islandSaveState），
     // 云端也是单独一个 island 字段存的，融合逻辑得单独跑一遍，且用并集不是整体覆盖——
     // 避免这台设备手动打的标签被另一台设备的旧数据盖掉
@@ -9699,6 +9706,7 @@ async function cloudPullAndApply(pushBack){
   catch(e){ return; }   // 拉不到就照常用本地数据，不打断使用
   cloudLastPull = Date.now();
   applyMergedData(data);
+  await avatarRecoverFromServer();
   if(pushBack){ try{ await pushCloudData(); }catch(e){} }   // 融合结果回传，只在开页时做
   if(typeof renderBoxPage==='function' && typeof boxOverlayOpen!=='undefined' && boxOverlayOpen) renderBoxPage();
   renderAll();
@@ -9706,6 +9714,24 @@ async function cloudPullAndApply(pushBack){
   if(mfSubView==='island' && typeof islandRenderAll==='function') islandRenderAll();
   else if(mfSubView==='candy' && typeof candyRenderAll==='function') candyRenderAll();
   else if(mfSubView==='plan' && typeof planRenderAll==='function') planRenderAll();
+}
+
+/* 头像找回：本地和云端 prefs 都是空的时候，好友大厅资料（friend_profiles.avatar_dex）里可能还留着
+   以前选过的头像编号——那份只有"保存信息设置/换头像"才会写，没被上面那个 bug 冲掉。每次开页最多问一次 */
+let avatarRecoverTried = false;
+async function avatarRecoverFromServer(){
+  if(userPrefs.avatarDex || avatarRecoverTried || !authLoggedIn()) return;
+  avatarRecoverTried = true;
+  try{
+    const d = await authApi('/api/friend/me', {auth:true});
+    const dex = d && (d.avatarDex || (d.profile && d.profile.avatarDex));
+    if(typeof dex==='string' && dex && !userPrefs.avatarDex && POKEMON_DEX_DATA.some(r=>r[0]===dex)){
+      userPrefs.avatarDex = dex;
+      userPrefs.avatarShiny = !!(d.avatarShiny || (d.profile && d.profile.avatarShiny));
+      saveUserPrefs();
+      if(typeof renderSettingsAvatar==='function') renderSettingsAvatar();
+    }
+  }catch(e){}
 }
 
 /* v3.18：v3.17 的 updateBoxAuthUI / updateBoxFabAuthOffset 一并撤掉。
@@ -12384,6 +12410,14 @@ function loadUserPrefs(){
       if(typeof o.pvpCatchTotal==='number' && isFinite(o.pvpCatchTotal)) userPrefs.pvpCatchTotal = o.pvpCatchTotal;
       if(typeof o.styleCount==='number' && isFinite(o.styleCount)) userPrefs.styleCount = o.styleCount;
       if(typeof o.pwaBannerDismissed==='boolean') userPrefs.pwaBannerDismissed = o.pwaBannerDismissed;
+      /* 2026-12-04 修：下面这 5 项以前漏读了——开页时永远回到默认值（头像=问号、盒子视图=网格……），
+         下一次随便改个设置 saveUserPrefs 就把默认值写回本地并推上云端，云端那份也跟着丢了。
+         头像消失就是这么来的。以后往 PREFS_DEFAULT 加字段，这里必须同步加一行 */
+      if(typeof o.avatarDex==='string' && o.avatarDex) userPrefs.avatarDex = o.avatarDex;
+      if(typeof o.avatarShiny==='boolean') userPrefs.avatarShiny = o.avatarShiny;
+      if(typeof o.boxUniformScaleOn==='boolean') userPrefs.boxUniformScaleOn = o.boxUniformScaleOn;
+      if(o.boxViewMode==='grid' || o.boxViewMode==='list') userPrefs.boxViewMode = o.boxViewMode;
+      if(o.mfHubViewMode==='grid' || o.mfHubViewMode==='list') userPrefs.mfHubViewMode = o.mfHubViewMode;
       if(o.capPanelBuild && typeof o.capPanelBuild==='object'){
         ['berryEnergy','food','skill'].forEach(t=>{
           const b = o.capPanelBuild[t];
