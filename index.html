@@ -620,6 +620,7 @@
   /* 银瓜子开着时：上排＝升级后的副技能，中间银色箭头，下排＝原面板（原来那行，不动） */
   .ps-skills.ps-skills-up{ margin-bottom:0; }
   .ps-skill.ps-spacer{ visibility:hidden; }
+  .grad-weak-reco{ margin-top:10px; font-size:17px; font-weight:800; color:#c0392b; line-height:1.45; }
   .ps-skill.ps-seed-pick{ cursor:pointer; -webkit-tap-highlight-color:transparent; user-select:none; transition:background .15s, border-color .15s, color .15s; }
   .ps-skill.ps-seed-pick.ps-seed-skip{ background:#efede8; border-color:#d6d1c6; color:#b3ab9b; }
   .ps-seed-arrow.ps-seed-skip{ color:#d6d1c6; }
@@ -11150,6 +11151,10 @@ function closeGradStd(){ document.getElementById('gradStdOverlay').style.display
 // 名单本身再长也只在名字之间的空格处换，不会把某个名字拆成单字
 function gradCommentHtml(text){
   if(!text) return '';
+  // 多行评语（不推荐使用的食材型按组合给的「X推荐 …」，一种食材一行）：每行整行显示，不再拆标签/名单
+  if(text.indexOf('\n') !== -1){
+    return text.split('\n').map(l=> '<div class="grad-comment-line">'+l+'</div>').join('');
+  }
   const sp = text.indexOf(' ');
   if(sp===-1) return text;
   const first = text.slice(0, sp);
@@ -11593,6 +11598,12 @@ function getGradOverrideInfo(){
   if(comboForce) return comboForce;
 
   if(unavailReason){
+    // 2026-12-04：不推荐使用的食材型按当前食材组合出评语——组合里出现的每种食材各给一行「X推荐 …」
+    // （abb → a、b 两种；abc → 三种），没选组合时仍用数据表里那条（只写了 a 食材）
+    if(mappedType==='food' && state.type==='food'){
+      const multi = weakFoodPatternComment(rec, currentIngredientPattern(), weakComment);
+      if(multi) return {kind:'unavailable', heading:'不推荐使用', comment: multi};
+    }
     // v3.29：拉帝亚斯专属文案——她的"不推荐使用"是相对拉帝欧斯而言的，不是泛泛的弱，
     // 换成"如无毕业拉帝欧斯 不推荐使用"两行，其余不推荐使用的宝可梦不受影响
     const heading = rec[0]==='#380' ? '如无毕业拉帝欧斯<br>不推荐使用' : '不推荐使用';
@@ -11624,6 +11635,49 @@ function getGradOverrideInfo(){
   }
   return null;
 }
+/* 某种食材的「推荐」宝可梦名单：食材型排名池里该食材判「推荐」（capFoodReco 绿标）的宝可梦，
+   折回进化链最初形态、按图鉴号排序——数据表里手写的那几条（番茄推荐 喇叭芽 小猫怪 / 油推荐 小猫怪 不良蛙 /
+   玉米推荐 童偶熊 / 姜推荐 幼基拉斯）就是这个口径，2026-12-04 逐条核对过完全一致 */
+const _ingRecoNamesCache = {};
+function ingredientRecoNames(ing){
+  if(!ing || typeof CAP_DEX==='undefined') return [];
+  if(_ingRecoNamesCache[ing]) return _ingRecoNamesCache[ing];
+  const roots = new Map();
+  CAP_DEX.forEach(x=>{
+    if(!(x.dtype==='食材' || CAP_FOOD_RECLASSIFY.has(x.dex))) return;
+    if(!(x.ingA===ing || x.ingB===ing || x.ingC===ing)) return;
+    if(capFoodReco(x, ing).level!=='green') return;
+    const fam = planEvoFamily(x.dex);
+    const root = (fam && fam[0]) || x.dex;
+    if(roots.has(root)) return;
+    const r = POKEMON_DEX_DATA.find(r=>r[0]===root);
+    if(r) roots.set(root, r[1]);
+  });
+  const out = Array.from(roots.entries())
+    .sort((a,b)=> (parseInt(a[0].slice(1),10)||0) - (parseInt(b[0].slice(1),10)||0))
+    .map(e=>e[1]);
+  _ingRecoNamesCache[ing] = out;
+  return out;
+}
+// 组合里出现的食材（按 a→b→c）各一行；某种食材一个推荐都没有（比如尾巴）就跳过那行。
+// 多行用 \n 分隔，gradCommentHtml 会按行拆
+function weakFoodPatternComment(rec, pattern, fallback){
+  if(!pattern) return null;
+  // 地鼠这种未进化形态不在 CAP_DEX 里，食材跟最终形态一样，借最终形态那行
+  const x = capFindDex(rec[0]) || capFindDex(effectiveDexFor(rec[0]));
+  if(!x) return null;
+  const slots = ['a','b','c'].filter(k=> pattern.includes(k));
+  const ingOf = {a:x.ingA, b:x.ingB, c:x.ingC};
+  const lines = [];
+  slots.forEach(k=>{
+    const ing = ingOf[k];
+    const names = ingredientRecoNames(ing).filter(n=> n !== rec[1]);
+    if(names.length) lines.push(ing+'推荐 '+names.join(' '));
+    else if(k==='a' && fallback && fallback.startsWith(ing+'推荐')) lines.push(fallback);
+  });
+  if(!lines.length) return null;
+  return lines.join('\n');
+}
 function renderForcedGradeBox(el, borderClass, overrideInfo, xiexiu){
   const isSpecialGrade = overrideInfo.gradeName==='aax打工';
   // 邪修接管时，档位名/评语/颜色整套换掉（红色、不加删除线），警示标题照旧保留——
@@ -11652,12 +11706,23 @@ function renderForcedGradeBox(el, borderClass, overrideInfo, xiexiu){
   const xc = xiexiuChaseInfo(currentLabels(), currentPersona(), xiexiu);
   const chaseHtml = (xc.b70 ? xiexiuChaseBlockHtml(70, xc.b70, overrideInfo.strike) : '')
                   + (xc.b80 ? xiexiuChaseBlockHtml(80, xc.b80, overrideInfo.strike) : '');
+  // 不推荐使用的食材型（地鼠/袋兽…）选了 abc/aba/aax 时走的是这条组合判废路，评语被「病入膏肓」这类盖掉了，
+  // 这里在评语下面补上组合里每种食材的推荐名单（跟 abb/aaa 走 unavailable 那条路时同一份内容）
+  let weakRecoHtml = '';
+  if(!xiexiu){
+    const wrec = getSelectedPokemonRecord();
+    if(wrec && wrec[4] && DEX_TYPE_MAP[wrec[3]]==='food' && state.type==='food'){
+      const txt = weakFoodPatternComment(wrec, currentIngredientPattern(), wrec[5]);
+      if(txt) weakRecoHtml = `<div class="grad-weak-reco">` + txt.split('\n').map(l=>`<div class="grad-comment-line">${l}</div>`).join('') + `</div>`;
+    }
+  }
   el.innerHTML = `${foodCoverageHtml}${conversionNoteHtml}<div class="grad-outer ${borderClass}"><div class="grad-inner">
       <div class="grad-primary">
         ${headingHtml}
         <div class="grad-grade" data-text="${gradeName}" style="color:${color}; font-size:36px; ${strikeStyle}"></div>
         <div class="grad-rule" style="border-top:3px solid ${color}; width:56%; margin:10px auto;"></div>
         <div class="grad-comment" style="color:${color}; font-size:28px;">${gradCommentHtml(commentText)}</div>
+        ${weakRecoHtml}
       </div>
       ${chaseHtml}
       ${build7080NotesBlock(!!xc.b70, !!xc.b80)}
