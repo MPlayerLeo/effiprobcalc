@@ -673,6 +673,9 @@
      min-width 跟两位数字的档位按钮对齐，免得点开/收起时整排按钮左右跳动 */
   .segbtn.seg-lv-custom{ border-style:dashed; box-sizing:border-box; width:34px; text-align:center; padding-left:6px; padding-right:6px; }
   .segbtn.seg-lv-custom.selected{ border-style:solid; }
+  /* 没用自定义时的提示数字：灰色＋下划线（"填空"的样子），输入框的占位符同款 */
+  .seg-lv-ph{ color:#b0a99a; text-decoration:underline; text-underline-offset:2px; text-decoration-thickness:1.5px; }
+  .seg-lv-input::placeholder{ color:#b0a99a; opacity:1; text-decoration:underline; }
   /* 输入态：按钮自身的 padding 一点不动，输入框零内边距、宽度正好补满「—」的位置，
      这样点开/收起时整排按钮宽高纹丝不动（之前输入框自带 padding 会把整排顶宽 10px、顶高 1px） */
   .segbtn.seg-lv-custom.seg-lv-editing{ display:inline-flex; align-items:center; justify-content:center; }
@@ -5958,40 +5961,46 @@ function renderLevelSegRow(el, curReal, onPick){
     const b = document.createElement('div');
     b.className = 'segbtn'+(tier===lv?' selected':'');
     b.textContent = lv;
-    // 点整档 = 真实等级就是这个整档，自定义位下次重画自然复位成「—」
+    // 点整档 = 真实等级就是这个整档，自定义位下次重画自然复位成灰色「30」
     b.onclick = ()=>{ onPick(lv); };
     el.appendChild(b);
   });
   const cb = document.createElement('div');
   cb.className = 'segbtn seg-lv-custom'+(isCustom?' selected':'');
-  cb.textContent = isCustom ? String(real) : '—';
+  // 没用自定义时显示灰色带下划线的「30」：提示"点这里填等级，不填就按 30 级"（2026-12-04 由「—」改来）
+  if(isCustom) cb.textContent = String(real);
+  else cb.innerHTML = '<span class="seg-lv-ph">'+LEVEL_CUSTOM_DEFAULT+'</span>';
   cb.onclick = ()=>{ startLevelCustomInput(cb, real, onPick); };
   el.appendChild(cb);
 }
+const LEVEL_CUSTOM_DEFAULT = 30;   // 自定义等级点开后什么都不填就确认 = 30 级
 function startLevelCustomInput(cb, real, onPick){
   if(cb.querySelector('input')) return;           // 已经在输入态，别把用户打了一半的内容冲掉
-  const prevText = cb.textContent;
+  const prevHtml = cb.innerHTML;
   cb.textContent = '';
   cb.classList.add('seg-lv-editing');
   const inp = document.createElement('input');
   inp.type = 'text'; inp.inputMode = 'numeric'; inp.maxLength = 2;
   inp.className = 'seg-lv-input';
+  inp.placeholder = String(LEVEL_CUSTOM_DEFAULT);
   inp.value = LEVEL_TIERS.includes(real) ? '' : String(real);
-  let done = false;
+  let done = false, cancelled = false;
   const finish = ()=>{
     if(done) return; done = true;                 // blur 和 Enter 会连着触发两次，这里挡掉第二次
     const raw = inp.value.trim();
     cb.classList.remove('seg-lv-editing');
-    // 空值/非法一律视为放弃修改回到原样，不弹错误提示；越界由 clampLevelReal 钳到 1/99
+    // Esc＝放弃修改回到原样；空着确认（Enter/点别处）＝按默认 30 级；非法输入回到原样；越界由 clampLevelReal 钳到 1/99
+    if(cancelled){ cb.innerHTML = prevHtml; return; }
+    if(raw === ''){ onPick(LEVEL_CUSTOM_DEFAULT); return; }
     if(/^\d{1,2}$/.test(raw) && Number(raw) >= LEVEL_REAL_MIN) onPick(clampLevelReal(raw));
-    else cb.textContent = prevText;
+    else cb.innerHTML = prevHtml;
   };
   inp.oninput = ()=>{ inp.value = inp.value.replace(/\D/g,'').slice(0,2); };
   // Enter/Esc 直接调 finish()，不走 inp.blur()——focus() 在页面失焦或部分移动端浏览器里可能没生效，
   // 那时 blur() 是空操作，输入框会永远关不掉、按钮停在空白态。finish 自带 done 锁，重复触发无害
   inp.onkeydown = (e)=>{
     if(e.key==='Enter'){ e.preventDefault(); finish(); }
-    else if(e.key==='Escape'){ e.preventDefault(); inp.value=''; finish(); }
+    else if(e.key==='Escape'){ e.preventDefault(); cancelled = true; finish(); }
   };
   inp.onblur = finish;
   cb.appendChild(inp);
