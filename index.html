@@ -620,6 +620,9 @@
   /* 银瓜子开着时：上排＝升级后的副技能，中间银色箭头，下排＝原面板（原来那行，不动） */
   .ps-skills.ps-skills-up{ margin-bottom:0; }
   .ps-skill.ps-spacer{ visibility:hidden; }
+  .ps-skill.ps-seed-pick{ cursor:pointer; -webkit-tap-highlight-color:transparent; user-select:none; transition:background .15s, border-color .15s, color .15s; }
+  .ps-skill.ps-seed-pick.ps-seed-skip{ background:#efede8; border-color:#d6d1c6; color:#b3ab9b; }
+  .ps-seed-arrow.ps-seed-skip{ color:#d6d1c6; }
   /* 两行之间的竖向间距 = 方块之间的横向间距（.ps-skills 的 gap:8px），小三角就放在这 8px 里 */
   .ps-seed-arrows{ display:flex; gap:8px; height:8px; margin:0; }
   .ps-seed-arrow{ flex:1 1 0; min-width:0; display:flex; justify-content:center; align-items:center; color:#8e99a6; }
@@ -5846,15 +5849,28 @@ function seedOnOf(o){
 function rawLabelsOf(selected){
   return (selected||[]).map(id => id ? SKILL_DEFS.find(s=>s.id===id).cat : null);
 }
-function labelsWithSeed(selected, seedOn){
-  const raw = rawLabelsOf(selected);
-  return seedOn ? applyUpgrade(raw) : raw;
+/* 2026-12-04 起银瓜子可以逐个副技能选：seedSkip = 用户在毕业判定下方上排点掉的副技能 id 列表
+   （按 id 记，不按槽位，换顺序/换技能都不会错位）；持有上升的档位仍走 carrySub（null = 默认升到最高）。
+   SEED_FORCE（PVP / 「默认吃满银瓜」的毕业判定）一律无视这两个选择，按吃满算。 */
+function seedSkipOf(o){
+  if(SEED_FORCE !== null) return null;
+  return (o && Array.isArray(o.seedSkip) && o.seedSkip.length) ? o.seedSkip : null;
 }
-// 已解锁的槽位里有几个能吃银瓜子（=开关圆圈上的数字；0 就隐藏开关）
-function seedUpgradeCount(selected, unlockedSlots){
+function seedCarrySubOf(o){ return (SEED_FORCE !== null || !o) ? null : (o.carrySub || null); }
+function labelsWithSeed(selected, seedOn, skip){
+  const raw = rawLabelsOf(selected);
+  if(!seedOn) return raw;
+  const up = applyUpgrade(raw);
+  if(!skip || !skip.length) return up;
+  return up.map((l,i)=> (selected[i] && skip.includes(selected[i])) ? raw[i] : l);
+}
+// 已解锁的槽位里有几个速/食/技S 能吃银瓜子；传 skip 时只数用户没点掉的（=开关圆圈上的数字）
+function seedUpgradeCount(selected, unlockedSlots, skip){
   const raw = rawLabelsOf(selected), up = applyUpgrade(raw);
   let n = 0;
-  for(let i=0;i<Math.min(unlockedSlots, raw.length);i++){ if(raw[i] && raw[i]!==up[i]) n++; }
+  for(let i=0;i<Math.min(unlockedSlots, raw.length);i++){
+    if(raw[i] && raw[i]!==up[i] && !(skip && skip.includes(selected[i]))) n++;
+  }
   return n;
 }
 function applyUpgrade(labels){
@@ -6149,6 +6165,9 @@ function boxSnapshotFromState(){
     satiety: state.satiety || 0,
     // 银瓜子开关：只有用户在毕业判定框里动过才是 true/false，没动过就是 undefined（跟随全局默认，JSON 里自然省掉）
     seed: (typeof state.seed==='boolean') ? state.seed : undefined,
+    // 逐个副技能选的银瓜子：点掉的速/食/技 id、持有上升的档位组合（null/undefined = 默认升到最高）
+    seedSkip: (Array.isArray(state.seedSkip) && state.seedSkip.length) ? state.seedSkip.slice() : undefined,
+    carrySub: state.carrySub ? state.carrySub.slice() : undefined,
   };
 }
 function boxAddEntry(nickname){
@@ -6190,6 +6209,8 @@ function boxApplyEntryToState(id){
   state.ingChoice3 = e.ingChoice3;
   state.satiety = e.satiety || 0;
   state.seed = (typeof e.seed==='boolean') ? e.seed : undefined;
+  state.seedSkip = Array.isArray(e.seedSkip) ? e.seedSkip.slice() : undefined;
+  state.carrySub = Array.isArray(e.carrySub) ? e.carrySub.slice() : null;
   renderAll();
   return true;
 }
@@ -8299,7 +8320,7 @@ function snapshotBuild(){
     // 南瓜四个尺寸现在是四个完全独立的物种，尺寸信息已经在 selectedDex 里，不需要单独字段）
     satiety: state.satiety, carrySub: state.carrySub,
     boxNickname: state.boxNickname || null,
-    seed: state.seed,
+    seed: state.seed, seedSkip: state.seedSkip,
   };
 }
 function applyBuild(build){
@@ -8311,6 +8332,7 @@ function applyBuild(build){
   state.carrySub = build.carrySub || null;
   state.boxNickname = build.boxNickname || null;
   state.seed = (typeof build.seed==='boolean') ? build.seed : undefined;
+  state.seedSkip = Array.isArray(build.seedSkip) ? build.seedSkip.slice() : undefined;
 }
 function blankBuildFromPanel1(){
   return {
@@ -8345,7 +8367,7 @@ function ensureDashTargetIsPanel1(){
   renderAll();
 }
 function buildLabels(build){
-  return labelsWithSeed(build.selected, seedOnOf(build));
+  return labelsWithSeed(build.selected, seedOnOf(build), seedSkipOf(build));
 }
 function buildPersona(build){
   const h = build.incAttr==='H'?1:(build.decAttr==='H'?-1:0);
@@ -8479,7 +8501,7 @@ function currentIngredientPattern(){
 }
 
 function currentLabels(){
-  return labelsWithSeed(state.selected, seedOnOf(state));
+  return labelsWithSeed(state.selected, seedOnOf(state), seedSkipOf(state));
 }
 function currentPersona(){
   const h = state.incAttr==='H'?1:(state.decAttr==='H'?-1:0);
@@ -8668,7 +8690,11 @@ function renderEffGrid(){
 function renderEffBox(){
   const el = document.getElementById('effBox');
   const seedNote = document.getElementById('effSeedNote');
-  if(seedNote) seedNote.textContent = seedOnOf(state) ? '默认全部副技能已使用银瓜子升级' : '当前未使用银瓜子，按原面板计算';
+  if(seedNote){
+    const used = seedUsedCount(), max = seedMaxCount();
+    seedNote.textContent = !seedOnOf(state) ? '当前未使用银瓜子，按原面板计算'
+      : (used < max ? ('已按所选副技能使用银瓜子升级（'+used+'/'+max+' 颗）') : '默认全部副技能已使用银瓜子升级');
+  }
   if(state.type==='energy'){
     if(!state.energyPokemon){
       el.innerHTML = `<div class="label">请先在上方"能量填充 / 树果剧增 / 龙星群"中选择一只宝可梦</div>`;
@@ -11736,12 +11762,29 @@ function carrySeedCount(){
     return carryReachableStates(unlocked, locked).reduce((mx, st)=> Math.max(mx, sum(st) - base), 0);
   });
 }
+// 持有上升当前选中的升档数（按"开着银瓜子"算，关着时圆圈上也显示这次会用几颗）
+function carrySeedUsed(){
+  return withRealLevelYield(state.levelReal, ()=>{
+    const {unlocked} = carrySubskillsOfPanel(state.selected, state.level);
+    if(!unlocked.length) return 0;
+    const sum = t => t.reduce((a,x)=> a + CARRY_SUB_ORDER[x], 0);
+    return sum(carrySubTiersFor(state.selected, state.level, state.carrySub, true)) - sum(unlocked);
+  });
+}
+function seedUsedCount(){
+  if(!state.selectedDex) return 0;
+  return seedUpgradeCount(state.selected, seedUnlockedSlots(), Array.isArray(state.seedSkip) ? state.seedSkip : null) + carrySeedUsed();
+}
+function seedMaxCount(){
+  return state.selectedDex ? (seedUpgradeCount(state.selected, seedUnlockedSlots()) + carrySeedCount()) : 0;
+}
 function renderGradSeedSwitch(pfx){
   const wrap = document.getElementById(pfx+'gradSeedWrap'), sw = document.getElementById(pfx+'gradSeedSwitch');
   if(!wrap || !sw) return 0;
-  const n = state.selectedDex ? (seedUpgradeCount(state.selected, seedUnlockedSlots()) + carrySeedCount()) : 0;
+  const max = seedMaxCount();
+  const n = max > 0 ? seedUsedCount() : 0;
   const on = seedOnOf(state);
-  wrap.classList.toggle('on', n > 0);
+  wrap.classList.toggle('on', max > 0);
   wrap.classList.toggle('off', !on);
   sw.dataset.n = String(n);
   sw.classList.toggle('on', on);
@@ -11755,10 +11798,13 @@ function renderGradSeedSwitch(pfx){
     gs.innerHTML = aff ? '毕业判定以当前面板为准'
       : '毕业判定默认吃满<span class="mf-seed-ico" role="img" aria-label="银色瓜子"></span>';
   }
-  return n;
+  return max;
 }
 function onGradSeedToggle(pfx){
   state.seed = !seedOnOf(state);
+  rerenderAfterSeedChange(pfx);
+}
+function rerenderAfterSeedChange(pfx){
   if(pfx === 'boxdet-'){
     // 盒子详情页：state 此刻装的是这只盒子宝可梦，关详情页时 boxUpdateEntryFromState 会把 seed 写回条目
     renderGraduation('boxdet-');
@@ -11772,6 +11818,13 @@ function onGradSeedToggle(pfx){
 ['', 'p2-', 'boxdet-'].forEach(pf=>{
   const sw = document.getElementById(pf+'gradSeedSwitch');
   if(sw) sw.addEventListener('click', ()=> onGradSeedToggle(pf));
+});
+document.addEventListener('click', ev=>{
+  const chip = ev.target.closest && ev.target.closest('.ps-seed-pick');
+  if(!chip) return;
+  const row = chip.closest('[data-seed-pfx]');
+  if(!row) return;
+  onSeedPickSlot(row.getAttribute('data-seed-pfx') || '', Number(chip.getAttribute('data-seed-slot')));
 });
 // 关掉银瓜子时，在主判定下面补一块银色的「银瓜后○○」：先把 seed 临时拨成 true 探测渲染一遍取档位，
 // 再按真实状态渲染（探测那遍的快捷栏/彩蛋/恐怖倒计时都会被第二遍覆盖或被 GRAD_PROBE 挡掉）
@@ -12416,20 +12469,26 @@ function carryReachableStates(unlocked, locked){
   }
   return Array.from(seen.values());
 }
-// 当前生效的持有档位组合：用户手动选过且仍然合法就用它，否则回落到面板默认（已解锁的原样）
-function carrySubTiersFor(selected, level, override){
+// 当前生效的持有档位组合：银瓜子关 → 原面板档位；开 → 用户选过且仍然合法就用它，否则默认升到最高
+// （2026-12-04 用户定：持有s 能升两次的默认升到持有L）
+function carryMaxState(states){
+  const sum = t => t.reduce((a,x)=> a + CARRY_SUB_ORDER[x], 0);
+  return states.reduce((best, st)=> (!best || sum(st) > sum(best)) ? st : best, null);
+}
+function carrySubTiersFor(selected, level, override, seedOn){
   const {unlocked, locked} = carrySubskillsOfPanel(selected, level);
+  if(!seedOn) return carryTiersSorted(unlocked);
   const states = carryReachableStates(unlocked, locked);
   if(override && override.length===unlocked.length){
     const k = carryTiersKey(override);
     const hit = states.find(s=>carryTiersKey(s)===k);
     if(hit) return hit;
   }
-  return carryTiersSorted(unlocked);
+  return carryMaxState(states) || carryTiersSorted(unlocked);
 }
-// 银瓜子开关关掉时，持有上升的手动升档（s→m→L 也是吃银瓜子）一并作废，按原面板的档位算
+// 银瓜子开关关掉时，持有上升的升档（s→m→L 也是吃银瓜子）一并作废，按原面板的档位算
 function currentCarrySubTiers(levelOverride){
-  return carrySubTiersFor(state.selected, levelOverride || state.level, seedOnOf(state) ? state.carrySub : null);
+  return carrySubTiersFor(state.selected, levelOverride || state.level, seedCarrySubOf(state), seedOnOf(state));
 }
 function carrySubBonus(tiers){ return (tiers||[]).reduce((s,t)=> s + (CARRY_SUB_BONUS[t]||0), 0); }
 // 点某个档位按钮：跳到"包含该档位、且与当前组合差异最小"的那个可达状态（组合元素个数恒定，按排序后逐位比档差）
@@ -12638,7 +12697,7 @@ function carryModelForPanel(p){
   const level = p.level;
   const x = capFindDex(effectiveDexFor(p.dex));
   if(!x || x.interval==null) return null;
-  const labels = labelsWithSeed(p.selected, seedOnOf(p));
+  const labels = labelsWithSeed(p.selected, seedOnOf(p), seedSkipOf(p));
   const persona = {h: p.incAttr==='H'?1:(p.decAttr==='H'?-1:0),
                    f: p.incAttr==='F'?1:(p.decAttr==='F'?-1:0),
                    s: p.incAttr==='S'?1:(p.decAttr==='S'?-1:0)};
@@ -12650,7 +12709,7 @@ function carryModelForPanel(p){
   const rawSkillProb = energySkillProb(x.skillProb||0, sums.s, persona.s);
   const pityEligible = (x.dtype==='能量' || x.dtype==='功能');
   const skillRate = expectedTriggerRatePerHelp(rawSkillProb, pityCount(x.interval), pityEligible && state.pityOn);
-  const tiers = carrySubTiersFor(p.selected, level, seedOnOf(p) ? p.carrySub : null);
+  const tiers = carrySubTiersFor(p.selected, level, seedCarrySubOf(p), seedOnOf(p));
   const limit = carryLimitOf(x, tiers, satietyTierFor(x, p.satiety));
   const loginGapSec = loginGapSeconds();
   const key = [state.carryMode, x.dex, level, realInterval, realIngProb, skillRate, sums.hasFruit,
@@ -12668,14 +12727,14 @@ function panelParamsFromState(levelOverride){
   return {dex: state.selectedDex, selected: state.selected, level: levelOverride || state.level,
           incAttr: state.incAttr, decAttr: state.decAttr,
           ingChoice2: state.ingChoice2, ingChoice3: state.ingChoice3,
-          satiety: state.satiety, carrySub: state.carrySub, seed: state.seed};
+          satiety: state.satiety, carrySub: state.carrySub, seed: state.seed, seedSkip: state.seedSkip};
 }
 function panelParamsFromBuild(build){
   if(!build) return panelParamsFromState();
   return {dex: build.selectedDex, selected: build.selected, level: build.level,
           incAttr: build.incAttr, decAttr: build.decAttr,
           ingChoice2: build.ingChoice2, ingChoice3: build.ingChoice3,
-          satiety: build.satiety || 0, carrySub: build.carrySub || null, seed: build.seed};
+          satiety: build.satiety || 0, carrySub: build.carrySub || null, seed: build.seed, seedSkip: build.seedSkip};
 }
 function currentCarryModel(levelOverride){ return carryModelForPanel(panelParamsFromState(levelOverride)); }
 function carryModelForBuild(build){ return carryModelForPanel(panelParamsFromBuild(build)); }
@@ -12909,6 +12968,7 @@ function rollPkPortraitOverride(rec){
 function selectPokemon(dex){
   state.selectedDex = dex;
   state.seed = undefined; // 换了一只就回到「默认使用银色瓜子」的设置；从盒子载入时调用方会在之后按条目回填
+  state.seedSkip = undefined; state.carrySub = null;
   // 梦幻数据表里没有帮忙间隔（interval为null），产量没法算，选中时提示一下，
   // 避免用户对着"产能分析"区域空白/写着无法计算而一头雾水
   if(dex==='#151') alert('梦幻无法计算');
@@ -13308,28 +13368,91 @@ function buildEnergyCompareHtml(){
    速S/食S/技S 按 applyUpgrade；持有上升只认用户自己在持有上限那里选过的档位（不自动升），
    把原档位和生效档位各自排序后一一对应（s→m、m→L）。返回长度 5 的数组，没升级的位置是 null */
 const SEED_UP_CARRY_ID = {s:'invS', m:'invM', l:'invL'};
+const CARRY_TIER_BY_ORDER = ['s','m','l'];
+// 持有上升的槽位（已解锁、按原档位排序，和 carrySubTiersFor 返回的排序组合一一对应）+ 每个槽位能到的最高档
+function seedCarrySlots(){
+  return withRealLevelYield(state.levelReal, ()=>{
+    const unlockedN = seedUnlockedSlots();
+    const slots = [];
+    for(let i=0;i<Math.min(unlockedN,5);i++){
+      const t = CARRY_SUB_SKILL_TIER[state.selected[i]];
+      if(t) slots.push({i, t});
+    }
+    if(!slots.length) return null;
+    slots.sort((a,b)=> CARRY_SUB_ORDER[a.t]-CARRY_SUB_ORDER[b.t]);
+    const {unlocked, locked} = carrySubskillsOfPanel(state.selected, state.level);
+    if(unlocked.length !== slots.length) return null;
+    const states = carryReachableStates(unlocked, locked);
+    const eff = carrySubTiersFor(state.selected, state.level, state.carrySub, true);
+    slots.forEach((sl,k)=>{
+      sl.k = k; sl.cur = eff[k];
+      sl.max = states.reduce((m,st)=> Math.max(m, CARRY_SUB_ORDER[st[k]]), CARRY_SUB_ORDER[sl.t]);
+    });
+    return {slots, states, eff};
+  });
+}
+// 持有槽位的点击循环：最高档 → 不升 → 升一档 → …… → 回到最高档（持有s：L → 不升 → m → L）
+function seedCarryCycle(sl){
+  const o = CARRY_SUB_ORDER[sl.t], cyc = [CARRY_TIER_BY_ORDER[sl.max]];
+  for(let x=o; x<sl.max; x++) cyc.push(CARRY_TIER_BY_ORDER[x]);
+  return cyc;
+}
+/* 银瓜子开着时毕业判定下方上排每个槽位的内容（只看已解锁的槽，跟开关圆圈同口径）：
+   {id, on, kind}——on=false 是用户点掉了，上排显示成灰色（持有显示"再点一下会变成的档位"）。
+   返回长度 5 的数组，不能升级的位置是 null */
 function panelSeedUpgrades(){
   if(!state.selectedDex || !seedOnOf(state)) return null;
   const unlocked = seedUnlockedSlots();
   const raw = rawLabelsOf(state.selected), up = applyUpgrade(raw);
+  const skip = Array.isArray(state.seedSkip) ? state.seedSkip : [];
   const CAT_TO_ID = {B1:'speedM', B2:'ingM', B3:'skillM'};
   const out = [null,null,null,null,null];
   for(let i=0;i<Math.min(unlocked,5);i++){
-    if(raw[i] && raw[i]!==up[i] && CAT_TO_ID[up[i]]) out[i] = CAT_TO_ID[up[i]];
-  }
-  const slots = [];
-  for(let i=0;i<Math.min(unlocked,5);i++){
-    const t = CARRY_SUB_SKILL_TIER[state.selected[i]];
-    if(t) slots.push({i, t});
-  }
-  if(slots.length){
-    const eff = withRealLevelYield(state.levelReal, ()=> currentCarrySubTiers());
-    if(eff && eff.length===slots.length){
-      slots.sort((a,b)=> CARRY_SUB_ORDER[a.t]-CARRY_SUB_ORDER[b.t]);
-      slots.forEach((sl,k)=>{ if(eff[k] && eff[k]!==sl.t) out[sl.i] = SEED_UP_CARRY_ID[eff[k]]; });
+    if(raw[i] && raw[i]!==up[i] && CAT_TO_ID[up[i]]){
+      out[i] = {id: CAT_TO_ID[up[i]], on: !skip.includes(state.selected[i]), kind:'w'};
     }
   }
+  const cs = seedCarrySlots();
+  if(cs){
+    cs.slots.forEach(sl=>{
+      if(sl.max <= CARRY_SUB_ORDER[sl.t]) return;      // 撞车升不了
+      if(sl.cur !== sl.t) out[sl.i] = {id: SEED_UP_CARRY_ID[sl.cur], on:true, kind:'c'};
+      else {
+        const cyc = seedCarryCycle(sl);
+        const nxt = cyc[(cyc.indexOf(sl.cur)+1) % cyc.length];
+        out[sl.i] = {id: SEED_UP_CARRY_ID[nxt], on:false, kind:'c'};
+      }
+    });
+  }
   return out.some(Boolean) ? out : null;
+}
+// 点上排第 i 个槽位：速/食/技 切换升不升；持有按 seedCarryCycle 循环
+function onSeedPickSlot(pfx, i){
+  const id = state.selected[i];
+  if(!id) return;
+  if(CARRY_SUB_SKILL_TIER[id]){
+    const cs = seedCarrySlots();
+    const sl = cs && cs.slots.find(x=>x.i===i);
+    if(!sl) return;
+    const cyc = seedCarryCycle(sl);
+    const start = cyc.indexOf(sl.cur);
+    for(let step=1; step<=cyc.length; step++){
+      const want = cyc[(start+step) % cyc.length];
+      // 其它持有槽位尽量保持不动：在该槽位=want 的可达组合里挑跟当前差得最少的
+      const cands = cs.states.filter(st=> st[sl.k]===want);
+      if(!cands.length) continue;
+      const dist = st => st.reduce((a,t,k)=> a + Math.abs(CARRY_SUB_ORDER[t]-CARRY_SUB_ORDER[cs.eff[k]]), 0);
+      cands.sort((a,b)=> dist(a)-dist(b));
+      state.carrySub = cands[0];
+      break;
+    }
+  } else {
+    const skip = Array.isArray(state.seedSkip) ? state.seedSkip.slice() : [];
+    const at = skip.indexOf(id);
+    if(at >= 0) skip.splice(at, 1); else skip.push(id);
+    state.seedSkip = skip.length ? skip : undefined;
+  }
+  rerenderAfterSeedChange(pfx);
 }
 const SEED_UP_ARROW_SVG = '<svg viewBox="0 0 10 6" width="10" height="6"><path d="M5 0 L10 6 H0 Z" fill="currentColor"/></svg>';
 function renderPanelSummary(pfx){
@@ -13340,17 +13463,17 @@ function renderPanelSummary(pfx){
   let upHtml = '';
   if(seedUps){
     let topHtml = '', arrowHtml = '';
-    seedUps.forEach(id=>{
-      if(id){
-        const def = SKILL_DEFS.find(s=>s.id===id);
-        topHtml += `<div class="ps-skill ${def.color}">${SKILL_ABBR[id]}</div>`;
-        arrowHtml += `<div class="ps-seed-arrow">${SEED_UP_ARROW_SVG}</div>`;
+    seedUps.forEach((u, i)=>{
+      if(u){
+        const def = SKILL_DEFS.find(s=>s.id===u.id);
+        topHtml += `<div class="ps-skill ${def.color} ps-seed-pick${u.on?'':' ps-seed-skip'}" data-seed-slot="${i}" role="button" title="${u.on?'点一下：不升级':'点一下：升级'}">${SKILL_ABBR[u.id]}</div>`;
+        arrowHtml += `<div class="ps-seed-arrow${u.on?'':' ps-seed-skip'}">${SEED_UP_ARROW_SVG}</div>`;
       } else {
         topHtml += `<div class="ps-skill ps-spacer">—</div>`;
         arrowHtml += `<div class="ps-seed-arrow"></div>`;
       }
     });
-    upHtml = `<div class="ps-skills ps-skills-up">${topHtml}</div><div class="ps-seed-arrows">${arrowHtml}</div>`;
+    upHtml = `<div class="ps-skills ps-skills-up" data-seed-pfx="${pfx}">${topHtml}</div><div class="ps-seed-arrows">${arrowHtml}</div>`;
   }
   let skillsHtml = '';
   for(let i=0;i<5;i++){
@@ -16965,7 +17088,7 @@ function boxEntryGraduationGrade(entry, x, dtype){ return withGradSeed(()=> boxE
 function boxEntryGraduationGradeRaw(entry, x, dtype){
   if(!x || !entry.selected || !entry.selected.some(v=>v!=null)) return null;
   const level = entry.level;
-  const build = {selected: entry.selected, incAttr: entry.incAttr, decAttr: entry.decAttr, seed: entry.seed};
+  const build = {selected: entry.selected, incAttr: entry.incAttr, decAttr: entry.decAttr, seed: entry.seed, seedSkip: entry.seedSkip};
   const labels = buildLabels(build);
   const persona = buildPersona(build);
   const ws = windowSizeOf(level);
@@ -19053,7 +19176,7 @@ function closeDashboard(){
   if(dashboardCreateMode){
     dashboardCreateMode = false;
     wasCreateMode = true;
-    if(dashboardCreatePrevSnapshot){ Object.assign(state, dashboardCreatePrevSnapshot); state.seed = dashboardCreatePrevSnapshot.seed; dashboardCreatePrevSnapshot = null; }
+    if(dashboardCreatePrevSnapshot){ Object.assign(state, dashboardCreatePrevSnapshot); state.seed = dashboardCreatePrevSnapshot.seed; state.seedSkip = dashboardCreatePrevSnapshot.seedSkip; dashboardCreatePrevSnapshot = null; }
   }
   dashboardOpen = false;
   document.getElementById('dashboardOverlay').style.display = 'none';
@@ -19327,7 +19450,7 @@ function boxEntryEfficiency(entry){
   const dtype = DEX_TYPE_MAP[rec[3]];
   if(!dtype) return 0;
   try{
-    const labels = buildLabels({selected: entry.selected, seed: entry.seed});
+    const labels = buildLabels({selected: entry.selected, seed: entry.seed, seedSkip: entry.seedSkip});
     const persona = buildPersona({incAttr: entry.incAttr, decAttr: entry.decAttr});
     return ffloat(computeEfficiency(labels, dtype, entry.level, persona));
   }catch(e){ return 0; }
@@ -19511,6 +19634,8 @@ function boxCommitPickToPanel(entryId){
   state.ingChoice3 = e.ingChoice3;
   state.satiety = e.satiety || 0;
   state.seed = (typeof e.seed==='boolean') ? e.seed : undefined;
+  state.seedSkip = Array.isArray(e.seedSkip) ? e.seedSkip.slice() : undefined;
+  state.carrySub = Array.isArray(e.carrySub) ? e.carrySub.slice() : null;
   if(panelN > state.compareCount) state.compareCount = panelN;
   ensureDashTargetIsPanel1();
   // 先 renderAll 再关盒子：这时 boxOverlayOpen 还是 true，renderRankModule/renderLadderCard
@@ -20026,6 +20151,8 @@ function openDashboardForBoxEntry(entryId){
   state.ingChoice3 = e.ingChoice3;
   state.satiety = e.satiety || 0;
   state.seed = (typeof e.seed==='boolean') ? e.seed : undefined;
+  state.seedSkip = Array.isArray(e.seedSkip) ? e.seedSkip.slice() : undefined;
+  state.carrySub = Array.isArray(e.carrySub) ? e.carrySub.slice() : null;
   renderAll();
   openDashboard();
 }
@@ -20145,6 +20272,8 @@ function boxDetailLoadEntry(entryId){
   state.ingChoice3 = e.ingChoice3;
   state.satiety = e.satiety || 0;
   state.seed = (typeof e.seed==='boolean') ? e.seed : undefined;
+  state.seedSkip = Array.isArray(e.seedSkip) ? e.seedSkip.slice() : undefined;
+  state.carrySub = Array.isArray(e.carrySub) ? e.carrySub.slice() : null;
   renderBoxDetailHeader(e);
   renderGraduation('boxdet-');
   renderYieldAnalysis('boxdet-');
@@ -20198,6 +20327,7 @@ function closeBoxDetail(){
       // JSON 快照会把 seed: undefined（=跟随默认）整个丢掉，Object.assign 补不回来，得手动还原，
       // 不然主面板会沿用详情页那只的银瓜子开关
       state.seed = boxDetailPrevStateSnapshot.seed;
+      state.seedSkip = boxDetailPrevStateSnapshot.seedSkip;
     }
     boxDetailEntryId = null;
     boxDetailPrevStateSnapshot = null;
@@ -20799,7 +20929,7 @@ const BOX_GRADE_CATS = ['不合格','和解','毕业','大毕业','超级毕业'
   '金帮不合格','金帮和解','金帮毕业','金帮大毕业','金帮超级毕业','视为毕业','邪修','打工','其他'];
 const BOX_GRADE_CAT_COLOR = {'视为毕业':FAKE_GRAD_COLOR, '邪修':XIEXIU_COLOR, '打工':'#7a4f9e', '其他':'#8a8f98'};
 function boxGradeCatColor(cat){ return BOX_GRADE_CAT_COLOR[cat] || tierStyleOf(cat).color; }
-function boxEntryBuild(entry){ return {selected:entry.selected, incAttr:entry.incAttr, decAttr:entry.decAttr, seed:entry.seed}; }
+function boxEntryBuild(entry){ return {selected:entry.selected, incAttr:entry.incAttr, decAttr:entry.decAttr, seed:entry.seed, seedSkip:entry.seedSkip}; }
 // aab/aac：照搬 getGradOverrideInfo 里那一段——有 aaa 可用且 2 槽效率≥1.63 判打工；
 // 效率不够但 a 食材覆盖率≥120% 也算打工；其余都是 aax报废（不合格）
 function boxAaxCategory(entry, x, availItems){
@@ -21127,7 +21257,7 @@ function boxEntryGradeScore(entry){
   if(!dtype || dtype==='energy') return null;
   if(!entry.selected || !entry.selected.some(x=>x!=null)) return null;
   try{
-    const labels = buildLabels({selected: entry.selected, seed: entry.seed});
+    const labels = buildLabels({selected: entry.selected, seed: entry.seed, seedSkip: entry.seedSkip});
     const persona = buildPersona({incAttr: entry.incAttr, decAttr: entry.decAttr});
     const ws = windowSizeOf(entry.level);
     let hasHelper = false;
@@ -21601,6 +21731,7 @@ document.getElementById('boxBatchUploadFileInput').addEventListener('change', as
   boxSetProgressBar(fill, mascot, 100);
   Object.assign(state, prevState);
   state.seed = prevState.seed; // 同上：undefined 不会进 JSON 快照，手动还原
+  state.seedSkip = prevState.seedSkip;
   overlay.style.display = 'none';
 
   // 完美识别的直接静默入盒。盒子满了会静默 return——这里跟 pscSyncBox 一样记一下丢了几个，
@@ -26066,7 +26197,7 @@ function pvpFloorScoreFor(entry){
   const x = capFindDex(boxEffectiveFinalDex(entry.dex));
   if(!x) return null;
   try{
-    const realBuild = {selected: entry.selected, incAttr: entry.incAttr, decAttr: entry.decAttr, seed: entry.seed};
+    const realBuild = {selected: entry.selected, incAttr: entry.incAttr, decAttr: entry.decAttr, seed: entry.seed, seedSkip: entry.seedSkip};
     const baseBuild = {selected: ['fruitS','speedM',null,null,null], incAttr: entry.incAttr, decAttr: entry.decAttr};
     const realLabels = buildLabels(realBuild), baseLabels = buildLabels(baseBuild);
     const persona = buildPersona(realBuild);   // 假想配置沿用真实性格——只让"技能选择"这一个变量参与比较
