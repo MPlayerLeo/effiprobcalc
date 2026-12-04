@@ -451,6 +451,20 @@
   .grad-pk-name .dex{ color:#999; font-weight:600; margin-left:4px; font-size:6.5px; }
   .grad-h2-side{ display:flex; align-items:center; gap:8px; flex:1 1 0; min-width:0; }
   .grad-h2-right{ justify-content:flex-end; }
+  /* 银色种子开关（2026-12-04）：挂在「xx型 xx级」下面，所以右侧改成上下两行 */
+  .grad-h2-right-col{ display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
+  .grad-h2-badges{ display:flex; align-items:center; gap:8px; }
+  .grad-seed-wrap{ display:none; align-items:center; gap:4px; }
+  .grad-seed-wrap.on{ display:inline-flex; }
+  .grad-seed-icon{ width:22px; height:22px; display:block; }
+  /* 跟 .mf-switch 同一套拨动开关，缩小一号；滑块圆圈上写"能用几颗银瓜子" */
+  .mf-switch.grad-seed-switch{ width:40px; height:22px; border-radius:11px; }
+  .mf-switch.grad-seed-switch::after{
+    top:2px; left:2px; width:18px; height:18px; content:attr(data-n);
+    font-size:11px; font-weight:800; line-height:18px; text-align:center; color:#5d6670;
+  }
+  .mf-switch.grad-seed-switch.on{ background:#8e99a6; }
+  .mf-switch.grad-seed-switch.on::after{ transform:translateX(18px); }
   .ps-ing-icons{ display:flex; gap:2px; align-items:center; }
   .ps-ing-icon{ width:20px; height:20px; }
   .pk-dash-row{ display:flex; gap:10px; align-items:flex-start; margin-bottom:6px; }
@@ -2034,6 +2048,7 @@
   .grad-food-cov-row .gfc-icon{ width:16px; height:16px; }
   .grad-food-cov-row .gfc-pct{ font-weight:800; }
   .grad-food-cov-note{ font-size:12.5px; color:var(--ink); text-align:center; margin:-2px 0 10px; opacity:.85; }
+  .yield-reallv-note{ font-size:12px; font-weight:700; color:#8a8375; text-align:center; margin:0 0 8px; }
   /* ---- 恐怖宝可梦（内部代号）专用展示 ---- */
   /* 47 个问号要在 375px 窄屏上单行放得下：字号收到 14px，并且宁可直接裁掉也不要出省略号 */
   .grad-quick-terror{ letter-spacing:0; font-size:14px; text-overflow:clip; }
@@ -3993,7 +4008,7 @@
   </div>
 
   <div class="card" id="gradCard1">
-    <h2 class="grad-title-h2"><span class="grad-h2-side grad-h2-left"><span class="n">4</span>毕业判定<button type="button" class="grad-help-btn" aria-label="毕业标准">?</button></span><span class="grad-pk-name" id="gradPkName"></span><span class="grad-h2-side grad-h2-right"><span class="grad-type-badge" id="gradTypeBadge"></span><span class="level-badge" id="gradLevelBadge"></span></span></h2>
+    <h2 class="grad-title-h2"><span class="grad-h2-side grad-h2-left"><span class="n">4</span>毕业判定<button type="button" class="grad-help-btn" aria-label="毕业标准">?</button></span><span class="grad-pk-name" id="gradPkName"></span><span class="grad-h2-side grad-h2-right"><span class="grad-h2-right-col"><span class="grad-h2-badges"><span class="grad-type-badge" id="gradTypeBadge"></span><span class="level-badge" id="gradLevelBadge"></span></span><span class="grad-seed-wrap" id="gradSeedWrap" title="银色种子：副技能速S/食S/技S升级为M"><img class="grad-seed-icon" alt="银色种子" src="data:image/webp;base64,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"><span class="mf-switch grad-seed-switch" id="gradSeedSwitch" role="switch"></span></span></span></span></h2>
     <div id="gradBox"></div>
     <div id="panelSummaryBox"></div>
   </div>
@@ -4105,7 +4120,7 @@
   </div>
 
   <div class="card" id="p2gradCard">
-    <h2 class="grad-title-h2"><span class="grad-h2-side grad-h2-left"><span class="n">1</span>毕业判定<button type="button" class="grad-help-btn" aria-label="毕业标准">?</button></span><span class="grad-pk-name" id="p2-gradPkName"></span><span class="grad-h2-side grad-h2-right"><span class="grad-type-badge" id="p2-gradTypeBadge"></span><span class="level-badge" id="p2-gradLevelBadge"></span></span></h2>
+    <h2 class="grad-title-h2"><span class="grad-h2-side grad-h2-left"><span class="n">1</span>毕业判定<button type="button" class="grad-help-btn" aria-label="毕业标准">?</button></span><span class="grad-pk-name" id="p2-gradPkName"></span><span class="grad-h2-side grad-h2-right"><span class="grad-h2-right-col"><span class="grad-h2-badges"><span class="grad-type-badge" id="p2-gradTypeBadge"></span><span class="level-badge" id="p2-gradLevelBadge"></span></span><span class="grad-seed-wrap" id="p2-gradSeedWrap" title="银色种子：副技能速S/食S/技S升级为M"><img class="grad-seed-icon" alt="银色种子" src="data:image/webp;base64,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"><span class="mf-switch grad-seed-switch" id="p2-gradSeedSwitch" role="switch"></span></span></span></span></h2>
     <div id="p2-gradBox"></div>
     <div id="p2-panelSummaryBox"></div>
   </div>
@@ -4190,7 +4205,7 @@
     <div class="group-label">同队金帮数量（仅影响下方显示的效率值，不影响概率计算所用的效率值）</div>
     <div class="btnrow" id="squadSel" style="margin-bottom:12px;"></div>
     <div class="effbox" id="effBox"></div>
-    <div class="eff-seed-note">默认全部副技能已使用银瓜子升级</div>
+    <div class="eff-seed-note" id="effSeedNote">默认全部副技能已使用银瓜子升级</div>
     <div class="group-label eff-matrix-toggle" id="effMatrixToggle">实时参考：全部 9 种类型×等级组合的效率值<svg class="collapse-arrow collapsed-state" id="arrow-effmatrix" viewBox="0 0 24 24" width="11" height="11"><path d="M12 6 L4 14 L20 14 Z" fill="currentColor" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
     <div class="card-body" id="body-effmatrix" style="display:none;" data-collapsed="1">
     <div class="effgrid" id="effGrid"></div>
@@ -4540,6 +4555,13 @@
       </div>
       <div class="mf-switch" id="mfBoxUniformSwitch"></div>
     </div>
+    <div class="mf-toggle-row">
+      <div>
+        <div class="mf-toggle-label">默认使用银色瓜子</div>
+        <div class="mf-toggle-hint" id="mfDefaultSeedHint">开启</div>
+      </div>
+      <div class="mf-switch" id="mfDefaultSeedSwitch"></div>
+    </div>
   </div>
   <div class="account-btns" id="settingsAccountBtns">
     <button type="button" class="account-btn account-btn-psc" id="mfPscBtn">宝睡小当家联动</button>
@@ -4797,7 +4819,7 @@
     </div>
     <div class="box-detail-scroll" id="boxDetailScroll">
       <div class="card" id="boxdet-gradCard">
-        <h2 class="grad-title-h2"><span class="grad-h2-side grad-h2-left"><span class="n">1</span>毕业判定<button type="button" class="grad-help-btn" aria-label="毕业标准">?</button></span><span class="grad-pk-name" id="boxdet-gradPkName"></span><span class="grad-h2-side grad-h2-right"><span class="grad-type-badge" id="boxdet-gradTypeBadge"></span><span class="level-badge" id="boxdet-gradLevelBadge"></span></span></h2>
+        <h2 class="grad-title-h2"><span class="grad-h2-side grad-h2-left"><span class="n">1</span>毕业判定<button type="button" class="grad-help-btn" aria-label="毕业标准">?</button></span><span class="grad-pk-name" id="boxdet-gradPkName"></span><span class="grad-h2-side grad-h2-right"><span class="grad-h2-right-col"><span class="grad-h2-badges"><span class="grad-type-badge" id="boxdet-gradTypeBadge"></span><span class="level-badge" id="boxdet-gradLevelBadge"></span></span><span class="grad-seed-wrap" id="boxdet-gradSeedWrap" title="银色种子：副技能速S/食S/技S升级为M"><img class="grad-seed-icon" alt="银色种子" src="data:image/webp;base64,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"><span class="mf-switch grad-seed-switch" id="boxdet-gradSeedSwitch" role="switch"></span></span></span></span></h2>
         <div id="boxdet-gradBox"></div>
         <div id="boxdet-panelSummaryBox"></div>
         <!-- 「视为毕业」长按钮：只在这只当前结论低于毕业时出现，见 renderBoxDetFakeGradBtn -->
@@ -5770,6 +5792,30 @@ const CAT_QTY = {G1:1,G2:1,GX:5,B1:1,B2:1,B3:1,BX:3,W1:1,W2:1,W3:1,WX:1};
 const CAT_COLOR = {G1:'gold',G2:'gold',GX:'gold',B1:'blue',B2:'blue',B3:'blue',BX:'blue',W1:'white',W2:'white',W3:'white',WX:'white'};
 const CAT_IDS = Object.keys(CAT_QTY);
 
+/* 银色种子（银瓜子）开关（2026-12-04）：applyUpgrade 就是"速S/食S/技S 用银瓜子升成 M"这条规则。
+   每只宝可梦（state / 面板 build / 盒子条目）可以带一个 seed 字段：
+     true  = 这只用银瓜子升级；false = 不升级，原面板照算；不带（undefined）= 跟随「更多设置 → 默认使用银色瓜子」。
+   SEED_FORCE 给 PVP 判档钉口径用（不管个人开关，一律按升级后算，跟萌新版开关被钉住是同一个道理）。 */
+let SEED_FORCE = null;
+function seedOnOf(o){
+  if(SEED_FORCE !== null) return SEED_FORCE;
+  if(o && typeof o.seed === 'boolean') return o.seed;
+  return !(typeof userPrefs !== 'undefined' && userPrefs.defaultSeedOn === false);
+}
+function rawLabelsOf(selected){
+  return (selected||[]).map(id => id ? SKILL_DEFS.find(s=>s.id===id).cat : null);
+}
+function labelsWithSeed(selected, seedOn){
+  const raw = rawLabelsOf(selected);
+  return seedOn ? applyUpgrade(raw) : raw;
+}
+// 已解锁的槽位里有几个能吃银瓜子（=开关圆圈上的数字；0 就隐藏开关）
+function seedUpgradeCount(selected, unlockedSlots){
+  const raw = rawLabelsOf(selected), up = applyUpgrade(raw);
+  let n = 0;
+  for(let i=0;i<Math.min(unlockedSlots, raw.length);i++){ if(raw[i] && raw[i]!==up[i]) n++; }
+  return n;
+}
 function applyUpgrade(labels){
   const hasB1 = labels.includes('B1'), hasB2 = labels.includes('B2'), hasB3 = labels.includes('B3');
   return labels.map(l=>{
@@ -5918,7 +5964,29 @@ function startLevelCustomInput(cb, real, onPick){
   cb.appendChild(inp);
   inp.focus(); inp.select();
 }
-function windowSizeOf(level){ if(level===50||level===60) return 3; return level===70?4:5; }
+function windowSizeOfTier(level){ if(level===50||level===60) return 3; return level===70?4:5; }
+/* 真实等级 50 以下（2026-12-04）：全站计算照旧按 50 档（level 字段只存档位），但「产量类」展示
+   （产能分析）要按这只真实解锁了几个槽来算——副技能 10/25 级各解锁一个，食材槽 30 级解锁第二个。
+   做法跟 withNoCamping 一样：在 withRealLevelYield 包住的同步调用里，windowSizeOf / ingSlotsOf
+   自动收紧到真实解锁数；包外（毕业判定、排名、盒子档位…）完全不受影响，仍按 50 档。 */
+let YIELD_REAL_LV = null;   // null 或 {real, sub, ing}
+function realUnlockedSubSlots(real){ return real < 10 ? 0 : (real < 25 ? 1 : 2); }  // 只在 real<50 时用
+function withRealLevelYield(levelReal, fn){
+  const r = clampLevelReal(levelReal);
+  if(r >= 50) return fn();
+  const saved = YIELD_REAL_LV;
+  YIELD_REAL_LV = {real: r, sub: realUnlockedSubSlots(r), ing: r < 30 ? 1 : 2};
+  try{ return fn(); } finally{ YIELD_REAL_LV = saved; }
+}
+function windowSizeOf(level){
+  const base = windowSizeOfTier(level);
+  return YIELD_REAL_LV ? Math.min(base, YIELD_REAL_LV.sub) : base;
+}
+// 食材槽数：50 档 2 个、60 档及以上 3 个；真实等级 30 以下（在 withRealLevelYield 里）只有 1 个
+function ingSlotsOf(level){
+  const base = level===50 ? 2 : 3;
+  return YIELD_REAL_LV ? Math.min(base, YIELD_REAL_LV.ing) : base;
+}
 // 能量型60/70/80档"毕业判定"专用：只吃面板（副技能选择）本身，不吃纯等级带来的树果/固定技能产出天然增长。
 // 树果能量(pokemonFruitEAtLevel)随等级涨，但技能固定产出型能量宝可梦(音波龙/太阳伊布/电龙等)的技能伤害不随等级变，
 // 这两块此消彼长的比例会随等级变，同一面板换个等级档位效率值会自己涨，直接拿真实等级算效率会导致
@@ -6032,6 +6100,8 @@ function boxSnapshotFromState(){
     ingChoice3: state.ingChoice3,
     // v3.16：睡饱饱档位是"这一只自己的属性"，跟着条目走（南瓜四个尺寸现在是独立物种，尺寸信息已经在 dex 里）
     satiety: state.satiety || 0,
+    // 银瓜子开关：只有用户在毕业判定框里动过才是 true/false，没动过就是 undefined（跟随全局默认，JSON 里自然省掉）
+    seed: (typeof state.seed==='boolean') ? state.seed : undefined,
   };
 }
 function boxAddEntry(nickname){
@@ -6072,6 +6142,7 @@ function boxApplyEntryToState(id){
   state.ingChoice2 = e.ingChoice2;
   state.ingChoice3 = e.ingChoice3;
   state.satiety = e.satiety || 0;
+  state.seed = (typeof e.seed==='boolean') ? e.seed : undefined;
   renderAll();
   return true;
 }
@@ -7123,9 +7194,9 @@ function capPageBaseYield(type, level, build, labelsOverride, personaOverride){
     // 这里改用跟毕业判定食谱覆盖率同一套 capPatternIngredientAmountForBuild，严格按真实选择的
     // ingChoice2/ingChoice3 计算；并且把组合里出现的每个字母（最多3个：a + ingChoice2 + ingChoice3）
     // 都算出来、一起返回，供排名对比/面板天梯把这只吃到的所有食材产量都显示出来，不再只挑一个。
-    const n = level===50 ? 2 : 3;
+    const n = ingSlotsOf(level);
     const letters = ['a'];
-    if(ingChoice2 && !letters.includes(ingChoice2)) letters.push(ingChoice2);
+    if(n>=2 && ingChoice2 && !letters.includes(ingChoice2)) letters.push(ingChoice2);
     if(n>=3 && ingChoice3 && !letters.includes(ingChoice3)) letters.push(ingChoice3);
     const letterIng = {a:x.ingA, b:x.ingB, c:x.ingC};
     const helpsPerDay = capHelpsPerDay(x.interval, level, medal);
@@ -7327,6 +7398,7 @@ document.getElementById('sssEasterEggOverlay').onclick = (e)=>{ if(e.target.id==
 document.getElementById('sssEasterEggPanel').onclick = (e)=> e.stopPropagation();
 document.getElementById('sssEasterEggCloseBtn').onclick = closeSssEasterEgg;
 function maybeShowGradeEasterEgg(pfx, grade){
+  if(GRAD_PROBE) return;   // 银瓜后档位的探测渲染，不是用户真看到的判定
   if(pfx!=='') return; // 只在"毕业判定"主页面触发，效率概率页的追高对比不算
   if(grade!=='金帮超级毕业') return;
   if(state.buildSource!=='ocr') return;
@@ -8180,6 +8252,7 @@ function snapshotBuild(){
     // 南瓜四个尺寸现在是四个完全独立的物种，尺寸信息已经在 selectedDex 里，不需要单独字段）
     satiety: state.satiety, carrySub: state.carrySub,
     boxNickname: state.boxNickname || null,
+    seed: state.seed,
   };
 }
 function applyBuild(build){
@@ -8190,6 +8263,7 @@ function applyBuild(build){
   state.satiety = build.satiety || 0;
   state.carrySub = build.carrySub || null;
   state.boxNickname = build.boxNickname || null;
+  state.seed = (typeof build.seed==='boolean') ? build.seed : undefined;
 }
 function blankBuildFromPanel1(){
   return {
@@ -8224,7 +8298,7 @@ function ensureDashTargetIsPanel1(){
   renderAll();
 }
 function buildLabels(build){
-  return applyUpgrade(build.selected.map(id => id ? SKILL_DEFS.find(s=>s.id===id).cat : null));
+  return labelsWithSeed(build.selected, seedOnOf(build));
 }
 function buildPersona(build){
   const h = build.incAttr==='H'?1:(build.decAttr==='H'?-1:0);
@@ -8358,8 +8432,7 @@ function currentIngredientPattern(){
 }
 
 function currentLabels(){
-  const labels = state.selected.map(id => id ? SKILL_DEFS.find(s=>s.id===id).cat : null);
-  return applyUpgrade(labels);
+  return labelsWithSeed(state.selected, seedOnOf(state));
 }
 function currentPersona(){
   const h = state.incAttr==='H'?1:(state.decAttr==='H'?-1:0);
@@ -8547,6 +8620,8 @@ function renderEffGrid(){
 
 function renderEffBox(){
   const el = document.getElementById('effBox');
+  const seedNote = document.getElementById('effSeedNote');
+  if(seedNote) seedNote.textContent = seedOnOf(state) ? '默认全部副技能已使用银瓜子升级' : '当前未使用银瓜子，按原面板计算';
   if(state.type==='energy'){
     if(!state.energyPokemon){
       el.innerHTML = `<div class="label">请先在上方"能量填充 / 树果剧增 / 龙星群"中选择一只宝可梦</div>`;
@@ -9646,7 +9721,8 @@ function syncMoreFuncSwitches(){
    ['mfLevelSwitch','mfLevelHint', !!userPrefs.boxLevelOn],
    ['mfPscBadgeSwitch','mfPscBadgeHint', !!userPrefs.boxPscBadgeOn],
    ['mfFabCircleSwitch','mfFabCircleHint', !!userPrefs.fabCircleModeOn],
-   ['mfBoxUniformSwitch','mfBoxUniformHint', !!userPrefs.boxUniformScaleOn]].forEach(([swId, hintId, on])=>{
+   ['mfBoxUniformSwitch','mfBoxUniformHint', !!userPrefs.boxUniformScaleOn],
+   ['mfDefaultSeedSwitch','mfDefaultSeedHint', userPrefs.defaultSeedOn !== false]].forEach(([swId, hintId, on])=>{
     const sw = document.getElementById(swId), hint = document.getElementById(hintId);
     if(sw) sw.classList.toggle('on', on);
     if(hint) hint.textContent = on ? '开启' : '关闭';
@@ -10533,6 +10609,15 @@ document.getElementById('mfLevelSwitch').onclick = ()=>{ toggleBoxLevel(); syncM
 document.getElementById('mfPscBadgeSwitch').onclick = ()=>{ toggleBoxPscBadge(); syncMoreFuncSwitches(); };
 document.getElementById('mfFabCircleSwitch').onclick = ()=>{ toggleFabCircleMode(); syncMoreFuncSwitches(); };
 document.getElementById('mfBoxUniformSwitch').onclick = ()=>{ toggleBoxUniformScale(); syncMoreFuncSwitches(); };
+// 默认使用银色瓜子：只决定"没单独拨过开关的宝可梦"按升级还是不升级算，拨过的各自记在自己身上不受影响
+document.getElementById('mfDefaultSeedSwitch').onclick = ()=>{
+  userPrefs.defaultSeedOn = (userPrefs.defaultSeedOn === false);
+  saveUserPrefs();
+  syncMoreFuncSwitches();
+  renderAll();
+  if(typeof renderBoxPage==='function') renderBoxPage();
+  if(typeof renderCapturePage==='function') renderCapturePage();
+};
 document.getElementById('mfChangePwdBtn').onclick = ()=> openPwdModal('change');
 document.getElementById('mfLogoutBtn').onclick = authLogout;
 document.getElementById('mfPscBtn').onclick = openPscModal;
@@ -10731,6 +10816,8 @@ const GRAD_STD_TABS = [
     + gstdNote('效率为和解，经由食谱覆盖率转化为毕业')
     + gstdP('<b>降档规则（封顶）：</b>判定结果是<b>毕业及以上</b>时，如果<b>所有</b>食材的覆盖率都 <b>&lt; 105%</b>，不管效率算出来多高，一律压回 <b>和解 / 金帮和解</b>（评语也换成和解自己的评语）。此时会显示备注：')
     + gstdNote('由于食谱覆盖率不足，只能转化为和解')
+    + gstdP('<b>不合格规则（兜底）：</b>判定结果是<b>和解及以上</b>时，如果<b>所有</b>食材的覆盖率都 <b>&lt; 100%</b>，直接判为 <b>不合格 / 金帮不合格</b>（这一条优先于上面的封顶）。此时会显示备注：')
+    + gstdNote('由于食谱覆盖率不足100%，只能判为不合格')
     + gstdP('<b>50 级的特殊处理：</b>展示框里的覆盖率数字始终按你当前选的等级算，但<b>判定规则本身在 50 级时改用 60 级的覆盖率</b>来判断。触发时备注会写明「经由 <b>60 级</b>食谱覆盖率转化为○○」，并在下方额外补一行「60 级：」的覆盖率数据。60 / 70 / 80 级都用各自等级的覆盖率，不做这种换算。')
     + gstdP('<b>不参与覆盖率转化的：</b>')
     + gstdUl([
@@ -11092,7 +11179,9 @@ function gradFoodCoverageRows(effFood, levelOverride, infiniteCarry, forDisplay,
 // 毕业判定里要不要出"食谱覆盖率"框：食材型一直都有；食材精选是本次新加的（它们的主业也是产食材）
 function gradShowsFoodCoverage(){ return state.type==='food' || isFoodPickPanel(); }
 /* 食材型「食谱覆盖率转化」的升降档：和解 + 任一食材覆盖率 ≥120% → 同金帮档的毕业；
-   毕业及以上 + 最高覆盖率 <105% → 封顶成同金帮档的和解。返回 {row, dir:'up'|'down'|null}。
+   毕业及以上 + 最高覆盖率 <105% → 封顶成同金帮档的和解；
+   和解及以上 + 最高覆盖率 <100% → 直接判同金帮档的不合格（2026-12-04 加，dir:'fail'）。
+   返回 {row, dir:'up'|'down'|'fail'|null}。
    毕业判定框的主判定和 50 级的 70/80 追高块共用这一份，阈值只写这一处。
    （盒子侧 boxEntryGraduationGrade 另有一份同口径实现，改阈值要两边一起改。） */
 function foodCoverageShiftRow(row, decisionRows){
@@ -11101,7 +11190,10 @@ function foodCoverageShiftRow(row, decisionRows){
   const validRatios = decisionRows.map(r=>r.ratio).filter(r=>r!=null);
   const maxRatio = validRatios.length ? Math.max(...validRatios) : null;
   if(maxRatio==null) return {row, dir:null};
-  if(GRAD_RANK[row.grade]===1 && maxRatio >= 1.2){
+  if(GRAD_RANK[row.grade] >= 1 && maxRatio < 1.0){
+    const fail = GRAD_TABLE.find(r=>r.gold===row.gold && GRAD_RANK[r.grade]===0);
+    if(fail) return {row:fail, dir:'fail'};
+  } else if(GRAD_RANK[row.grade]===1 && maxRatio >= 1.2){
     const up = GRAD_TABLE.find(r=>r.gold===row.gold && GRAD_RANK[r.grade]===2);
     if(up) return {row:up, dir:'up'};
   } else if(GRAD_RANK[row.grade] > 1 && maxRatio < 1.05){
@@ -11567,9 +11659,69 @@ function applyFakeGradToGradBox(el){
   el.querySelectorAll('.grad-warning-heading, .grad-unavail-note, .grad-food-cov-note, .grad-mainstream-note, .grad-sub, .grad-7080-notes-block')
     .forEach(n=> n.remove());
 }
+let GRAD_PROBE = false;
+// 已解锁槽位数：真实等级 50 以下按 10/25 级解锁算，50 以上按档位窗口
+function seedUnlockedSlots(){
+  const r = clampLevelReal(state.levelReal);
+  return r < 50 ? realUnlockedSubSlots(r) : windowSizeOfTier(state.level);
+}
+// 银色种子开关：圆圈上是已解锁槽位里能吃银瓜子的个数，0 个就整颗隐藏
+function renderGradSeedSwitch(pfx){
+  const wrap = document.getElementById(pfx+'gradSeedWrap'), sw = document.getElementById(pfx+'gradSeedSwitch');
+  if(!wrap || !sw) return 0;
+  const n = state.selectedDex ? seedUpgradeCount(state.selected, seedUnlockedSlots()) : 0;
+  wrap.classList.toggle('on', n > 0);
+  sw.dataset.n = String(n);
+  sw.classList.toggle('on', seedOnOf(state));
+  sw.setAttribute('aria-checked', seedOnOf(state) ? 'true' : 'false');
+  return n;
+}
+function onGradSeedToggle(pfx){
+  state.seed = !seedOnOf(state);
+  if(pfx === 'boxdet-'){
+    // 盒子详情页：state 此刻装的是这只盒子宝可梦，关详情页时 boxUpdateEntryFromState 会把 seed 写回条目
+    renderGraduation('boxdet-');
+    renderYieldAnalysis('boxdet-');
+    renderPanelSummary('boxdet-');
+    renderControlsGeneric('boxdet-', true);
+  } else {
+    renderAll();
+  }
+}
+['', 'p2-', 'boxdet-'].forEach(pf=>{
+  const sw = document.getElementById(pf+'gradSeedSwitch');
+  if(sw) sw.addEventListener('click', ()=> onGradSeedToggle(pf));
+});
+// 关掉银瓜子时，在主判定下面补一块银色的「银瓜后○○」：先把 seed 临时拨成 true 探测渲染一遍取档位，
+// 再按真实状态渲染（探测那遍的快捷栏/彩蛋/恐怖倒计时都会被第二遍覆盖或被 GRAD_PROBE 挡掉）
+const SEED_GRADE_COLOR = '#8e99a6';
 function renderGraduation(pfx){
   pfx = pfx || '';
+  const seedN = renderGradSeedSwitch(pfx);
+  let seedProbe = null;
+  if(seedN > 0 && !seedOnOf(state) && state.selected.some(x=>x!=null)){
+    const saved = state.seed;
+    state.seed = true; GRAD_PROBE = true;
+    try{
+      renderGraduationCore(pfx);
+      const box = document.getElementById(pfx+'gradBox');
+      const g = box && box.querySelector('.grad-primary .grad-grade');
+      const c = box && box.querySelector('.grad-primary .grad-comment');
+      if(g) seedProbe = {grade: g.getAttribute('data-text') || '', comment: c ? c.textContent.trim() : ''};
+    }catch(e){ seedProbe = null; }
+    finally{ state.seed = saved; GRAD_PROBE = false; }
+  }
   renderGraduationCore(pfx);
+  if(seedProbe && seedProbe.grade){
+    const box = document.getElementById(pfx+'gradBox');
+    const prim = box && box.querySelector('.grad-primary');
+    const cur = prim && prim.querySelector('.grad-grade');
+    if(prim && (!cur || cur.getAttribute('data-text') !== seedProbe.grade)){
+      prim.insertAdjacentHTML('afterend', gradBlockHtml('tier-seed', '银瓜后'+seedProbe.grade, seedProbe.comment, 22, 17, SEED_GRADE_COLOR, false));
+      const nb = prim.nextElementSibling && prim.nextElementSibling.querySelector('.grad-grade');
+      if(nb) renderGradeText(nb);
+    }
+  }
   if(fakeGradActiveNow()){
     applyFakeGradToGradBox(document.getElementById(pfx+'gradBox'));
     const bar = document.getElementById(pfx+'gradQuickBar');
@@ -11856,6 +12008,10 @@ function renderGraduationCore(pfx){
           : `效率为${row.grade}，经由食谱覆盖率转化为${shifted.row.grade}`;
         if(usesLevel60Rule) foodCoverageLevel60Rows = level60DisplayRows;
         row = shifted.row;
+      } else if(shifted.dir==='fail'){
+        foodCoverageUpgradeNote = '由于食谱覆盖率不足100%，只能判为不合格';
+        if(usesLevel60Rule) foodCoverageLevel60Rows = level60DisplayRows;
+        row = shifted.row;
       } else if(shifted.dir==='down'){
         foodCoverageUpgradeNote = '由于食谱覆盖率不足，只能转化为和解';
         if(usesLevel60Rule) foodCoverageLevel60Rows = level60DisplayRows;
@@ -12046,7 +12202,7 @@ const PREFS_KEY = 'effiprobcalc_prefs_v1';
 // v3.18 才给它加开关，默认必须保持"显示"，否则老用户升级上来会觉得等级凭空丢了
 // capGradNewbieOn 默认 true：捕捉推荐"标记已毕业"从上线起就是按萌新版标准（原始档位不下调）判定的，
 // 默认必须保持 true，否则老用户升级上来会看到一批已毕业标记突然消失
-const PREFS_DEFAULT = {sleep1: 26, sleep2: 8, boxMedalOn: false, boxLevelOn: true, boxPscBadgeOn: true, campingTicket: false, capGradMarkOn: false, capGradNewbieOn: true, fabCircleModeOn: false, mainSkillMaxOn: false, avatarDex: null, avatarShiny: false, boxUniformScaleOn: false, capFullBagOn: true, pvpJoinOn: false, pvpShowNamesOn: true, pvpCatchTotal: null, styleCount: null, boxViewMode: 'grid', mfHubViewMode: 'list', pwaBannerDismissed: false}; // 26格=6.5h，8格=2h；
+const PREFS_DEFAULT = {sleep1: 26, sleep2: 8, boxMedalOn: false, boxLevelOn: true, boxPscBadgeOn: true, campingTicket: false, capGradMarkOn: false, capGradNewbieOn: true, defaultSeedOn: true, fabCircleModeOn: false, mainSkillMaxOn: false, avatarDex: null, avatarShiny: false, boxUniformScaleOn: false, capFullBagOn: true, pvpJoinOn: false, pvpShowNamesOn: true, pvpCatchTotal: null, styleCount: null, boxViewMode: 'grid', mfHubViewMode: 'list', pwaBannerDismissed: false}; // 26格=6.5h，8格=2h；
 // boxViewMode：盒子网格/列表视图，'grid'=原来的gif方块平铺，'list'=横向列表（毕业等级/睡饱饱/联动徽章一目了然）；mainSkillMaxOn：主技能满级开关，默认关闭（默认效果），目前只影响大嘴娃/蝶结萌虻；avatarDex/avatarShiny：更多设置页头像框，没选过就是 null；boxUniformScaleOn：盒子等比显示，关闭=沿用原来"素材超框才缩小"的样子，开启=所有素材按原生像素1:1显示，不再有任何缩放；capFullBagOn：捕捉推荐树果/能量榜单"满包"开关，默认开启——只对dtype=树果生效（能量型不存在满包，恒按不满包/扣食材概率算），达克莱伊/巨锻匠这类技能产能量的树果型开启时额外多显示一条"满包"角标行，见 capBuildBerryEnergy；pvpJoinOn：PVP"参加排行"，默认 false 且必须保持 false——打开等于把自己的盒子成绩和账号名公开给其他人看，只能由用户自己在 PVP 页里点开，任何情况下都不许改成默认开启；pvpShowNamesOn：只影响自己看榜时显不显示别人的人名，默认 true
 const CAMPING_SPEED_MULT = 1.2; // 露营券：真实帮忙间隔÷1.2（更快）
 const CAMPING_CARRY_MULT = 1.2; // 露营券：实际持有上限×1.2
@@ -12084,6 +12240,7 @@ function loadUserPrefs(){
       if(typeof o.campingTicket==='boolean') userPrefs.campingTicket = o.campingTicket;
       if(typeof o.capGradMarkOn==='boolean') userPrefs.capGradMarkOn = o.capGradMarkOn;
       if(typeof o.capGradNewbieOn==='boolean') userPrefs.capGradNewbieOn = o.capGradNewbieOn;
+      if(typeof o.defaultSeedOn==='boolean') userPrefs.defaultSeedOn = o.defaultSeedOn;
       if(typeof o.fabCircleModeOn==='boolean') userPrefs.fabCircleModeOn = o.fabCircleModeOn;
       if(typeof o.mainSkillMaxOn==='boolean') userPrefs.mainSkillMaxOn = o.mainSkillMaxOn;
       if(typeof o.capFullBagOn==='boolean') userPrefs.capFullBagOn = o.capFullBagOn;
@@ -12188,8 +12345,9 @@ function carrySubTiersFor(selected, level, override){
   }
   return carryTiersSorted(unlocked);
 }
+// 银瓜子开关关掉时，持有上升的手动升档（s→m→L 也是吃银瓜子）一并作废，按原面板的档位算
 function currentCarrySubTiers(levelOverride){
-  return carrySubTiersFor(state.selected, levelOverride || state.level, state.carrySub);
+  return carrySubTiersFor(state.selected, levelOverride || state.level, seedOnOf(state) ? state.carrySub : null);
 }
 function carrySubBonus(tiers){ return (tiers||[]).reduce((s,t)=> s + (CARRY_SUB_BONUS[t]||0), 0); }
 // 点某个档位按钮：跳到"包含该档位、且与当前组合差异最小"的那个可达状态（组合元素个数恒定，按排序后逐位比档差）
@@ -12251,7 +12409,7 @@ function carryIngTotalPerCycle(x, n, ing2, ing3){
   return sum;
 }
 function carryUnitsPerHelp(x, level, realIngProb, hasFruitS, ing2, ing3){
-  const n = level===50 ? 2 : 3;
+  const n = ingSlotsOf(level);
   const ingAvg = carryIngTotalPerCycle(x, n, ing2, ing3) / n;
   const berry = (x.dtype==='树果' ? 2 : 1) + (hasFruitS ? 1 : 0);
   return realIngProb*ingAvg + (1-realIngProb)*berry;
@@ -12398,7 +12556,7 @@ function carryModelForPanel(p){
   const level = p.level;
   const x = capFindDex(effectiveDexFor(p.dex));
   if(!x || x.interval==null) return null;
-  const labels = applyUpgrade(p.selected.map(id => id ? SKILL_DEFS.find(s=>s.id===id).cat : null));
+  const labels = labelsWithSeed(p.selected, seedOnOf(p));
   const persona = {h: p.incAttr==='H'?1:(p.decAttr==='H'?-1:0),
                    f: p.incAttr==='F'?1:(p.decAttr==='F'?-1:0),
                    s: p.incAttr==='S'?1:(p.decAttr==='S'?-1:0)};
@@ -12410,11 +12568,12 @@ function carryModelForPanel(p){
   const rawSkillProb = energySkillProb(x.skillProb||0, sums.s, persona.s);
   const pityEligible = (x.dtype==='能量' || x.dtype==='功能');
   const skillRate = expectedTriggerRatePerHelp(rawSkillProb, pityCount(x.interval), pityEligible && state.pityOn);
-  const tiers = carrySubTiersFor(p.selected, level, p.carrySub);
+  const tiers = carrySubTiersFor(p.selected, level, seedOnOf(p) ? p.carrySub : null);
   const limit = carryLimitOf(x, tiers, satietyTierFor(x, p.satiety));
   const loginGapSec = loginGapSeconds();
   const key = [state.carryMode, x.dex, level, realInterval, realIngProb, skillRate, sums.hasFruit,
-               p.ingChoice2, p.ingChoice3, limit, userPrefs.sleep1, userPrefs.sleep2, loginGapSec].join('|');
+               p.ingChoice2, p.ingChoice3, limit, userPrefs.sleep1, userPrefs.sleep2, loginGapSec,
+               YIELD_REAL_LV ? YIELD_REAL_LV.real : ''].join('|');
   if(_carryCache.key === key) return _carryCache.val;
   const val = computeCarryModel(x, level, {
     realInterval, realIngProb, skillRate, hasFruitS: sums.hasFruit, limit,
@@ -12427,14 +12586,14 @@ function panelParamsFromState(levelOverride){
   return {dex: state.selectedDex, selected: state.selected, level: levelOverride || state.level,
           incAttr: state.incAttr, decAttr: state.decAttr,
           ingChoice2: state.ingChoice2, ingChoice3: state.ingChoice3,
-          satiety: state.satiety, carrySub: state.carrySub};
+          satiety: state.satiety, carrySub: state.carrySub, seed: state.seed};
 }
 function panelParamsFromBuild(build){
   if(!build) return panelParamsFromState();
   return {dex: build.selectedDex, selected: build.selected, level: build.level,
           incAttr: build.incAttr, decAttr: build.decAttr,
           ingChoice2: build.ingChoice2, ingChoice3: build.ingChoice3,
-          satiety: build.satiety || 0, carrySub: build.carrySub || null};
+          satiety: build.satiety || 0, carrySub: build.carrySub || null, seed: build.seed};
 }
 function currentCarryModel(levelOverride){ return carryModelForPanel(panelParamsFromState(levelOverride)); }
 function carryModelForBuild(build){ return carryModelForPanel(panelParamsFromBuild(build)); }
@@ -12458,7 +12617,11 @@ loadUserPrefs();
 // 更多功能首页一打开就该看到「已加入/未加入」的准确状态，不用等用户先点进 PVP/好友帖子页
 if(typeof mfRenderHubStatus==='function') mfRenderHubStatus();
 
+// 产能分析按真实等级算（50 级以下只算真实解锁的副技能/食材槽），见 withRealLevelYield
 function renderYieldAnalysis(pfx){
+  return withRealLevelYield(state.levelReal, ()=> renderYieldAnalysisCore(pfx));
+}
+function renderYieldAnalysisCore(pfx){
   pfx = pfx || '';
   const el = document.getElementById(pfx+'gradYieldBox');
   if(!el) return;
@@ -12584,7 +12747,10 @@ function renderYieldAnalysis(pfx){
   const alwaysFull = !!(carry && carry.alwaysFull);
   const sectionHtml = {fruit: fruitHtml, skill: alwaysFull?skillFull:skillHtml, food: alwaysFull?foodFull:foodHtml};
   const order = yieldSectionOrder(state.type);
-  el.innerHTML = order.map(k=>sectionHtml[k]).join('');
+  const realLvNote = YIELD_REAL_LV
+    ? `<div class="yield-reallv-note">按 ${YIELD_REAL_LV.real} 级实际解锁计算：副技能前 ${YIELD_REAL_LV.sub} 个、食材槽前 ${YIELD_REAL_LV.ing} 个（毕业判定仍按 50 级）</div>`
+    : '';
+  el.innerHTML = realLvNote + order.map(k=>sectionHtml[k]).join('');
 }
 
 const ATTR_COLORS = {
@@ -12660,6 +12826,7 @@ function rollPkPortraitOverride(rec){
 })();
 function selectPokemon(dex){
   state.selectedDex = dex;
+  state.seed = undefined; // 换了一只就回到「默认使用银色瓜子」的设置；从盒子载入时调用方会在之后按条目回填
   // 梦幻数据表里没有帮忙间隔（interval为null），产量没法算，选中时提示一下，
   // 避免用户对着"产能分析"区域空白/写着无法计算而一头雾水
   if(dex==='#151') alert('梦幻无法计算');
@@ -16444,9 +16611,9 @@ function computeFoodCoverageRows(effFrac, levelOverride, infiniteCarry, ignoreCa
   if(!x) return null;
   const medal = x.stage==='徽章';
   const level = levelOverride || state.level;
-  const n = level===50 ? 2 : 3;
+  const n = ingSlotsOf(level);
   const letters = ['a'];
-  if(state.ingChoice2 && !letters.includes(state.ingChoice2)) letters.push(state.ingChoice2);
+  if(n>=2 && state.ingChoice2 && !letters.includes(state.ingChoice2)) letters.push(state.ingChoice2);
   if(n>=3 && state.ingChoice3 && !letters.includes(state.ingChoice3)) letters.push(state.ingChoice3);
   const helps = capHelpsPerDay(x.interval, level, medal, ignoreCamping);
   const e = ffloat(effFrac);
@@ -16626,9 +16793,9 @@ function capPatternIngredientAmountForBuild(x, letter, n, ing2, ing3){
 // 固定忽略露营券——盒子记录本来就不知道当前面板的露营券开关状态，判定不该受它影响
 function computeFoodCoverageRowsForBuild(x, level, ing2, ing3, effFrac){
   const medal = x.stage==='徽章';
-  const n = level===50 ? 2 : 3;
+  const n = ingSlotsOf(level);
   const letters = ['a'];
-  if(ing2 && !letters.includes(ing2)) letters.push(ing2);
+  if(n>=2 && ing2 && !letters.includes(ing2)) letters.push(ing2);
   if(n>=3 && ing3 && !letters.includes(ing3)) letters.push(ing3);
   const helps = capHelpsPerDay(x.interval, level, medal, true);
   const e = ffloat(effFrac);
@@ -16652,7 +16819,7 @@ function computeFoodCoverageRowsForBuild(x, level, ing2, ing3, effFrac){
 function boxEntryGraduationGrade(entry, x, dtype){
   if(!x || !entry.selected || !entry.selected.some(v=>v!=null)) return null;
   const level = entry.level;
-  const build = {selected: entry.selected, incAttr: entry.incAttr, decAttr: entry.decAttr};
+  const build = {selected: entry.selected, incAttr: entry.incAttr, decAttr: entry.decAttr, seed: entry.seed};
   const labels = buildLabels(build);
   const persona = buildPersona(build);
   const ws = windowSizeOf(level);
@@ -16686,7 +16853,9 @@ function boxEntryGraduationGrade(entry, x, dtype){
     if(decisionRows){
       const validRatios = decisionRows.map(r=>r.ratio).filter(r=>r!=null);
       const maxRatio = validRatios.length ? Math.max(...validRatios) : null;
-      if(GRAD_RANK[row.grade]===1 && maxRatio!=null && maxRatio>=1.2){
+      if(GRAD_RANK[row.grade]>=1 && maxRatio!=null && maxRatio<1.0){
+        row = GRAD_TABLE.find(r=>r.gold===row.gold && GRAD_RANK[r.grade]===0) || row;
+      } else if(GRAD_RANK[row.grade]===1 && maxRatio!=null && maxRatio>=1.2){
         row = GRAD_TABLE.find(r=>r.gold===row.gold && GRAD_RANK[r.grade]===2) || row;
       } else if(GRAD_RANK[row.grade]>1 && maxRatio!=null && maxRatio<1.05){
         row = GRAD_TABLE.find(r=>r.gold===row.gold && GRAD_RANK[r.grade]===1) || row;
@@ -18738,7 +18907,7 @@ function closeDashboard(){
   if(dashboardCreateMode){
     dashboardCreateMode = false;
     wasCreateMode = true;
-    if(dashboardCreatePrevSnapshot){ Object.assign(state, dashboardCreatePrevSnapshot); dashboardCreatePrevSnapshot = null; }
+    if(dashboardCreatePrevSnapshot){ Object.assign(state, dashboardCreatePrevSnapshot); state.seed = dashboardCreatePrevSnapshot.seed; dashboardCreatePrevSnapshot = null; }
   }
   dashboardOpen = false;
   document.getElementById('dashboardOverlay').style.display = 'none';
@@ -19012,7 +19181,7 @@ function boxEntryEfficiency(entry){
   const dtype = DEX_TYPE_MAP[rec[3]];
   if(!dtype) return 0;
   try{
-    const labels = buildLabels({selected: entry.selected});
+    const labels = buildLabels({selected: entry.selected, seed: entry.seed});
     const persona = buildPersona({incAttr: entry.incAttr, decAttr: entry.decAttr});
     return ffloat(computeEfficiency(labels, dtype, entry.level, persona));
   }catch(e){ return 0; }
@@ -19195,6 +19364,7 @@ function boxCommitPickToPanel(entryId){
   state.ingChoice2 = e.ingChoice2;
   state.ingChoice3 = e.ingChoice3;
   state.satiety = e.satiety || 0;
+  state.seed = (typeof e.seed==='boolean') ? e.seed : undefined;
   if(panelN > state.compareCount) state.compareCount = panelN;
   ensureDashTargetIsPanel1();
   // 先 renderAll 再关盒子：这时 boxOverlayOpen 还是 true，renderRankModule/renderLadderCard
@@ -19709,6 +19879,7 @@ function openDashboardForBoxEntry(entryId){
   state.ingChoice2 = e.ingChoice2;
   state.ingChoice3 = e.ingChoice3;
   state.satiety = e.satiety || 0;
+  state.seed = (typeof e.seed==='boolean') ? e.seed : undefined;
   renderAll();
   openDashboard();
 }
@@ -19827,6 +19998,7 @@ function boxDetailLoadEntry(entryId){
   state.ingChoice2 = e.ingChoice2;
   state.ingChoice3 = e.ingChoice3;
   state.satiety = e.satiety || 0;
+  state.seed = (typeof e.seed==='boolean') ? e.seed : undefined;
   renderBoxDetailHeader(e);
   renderGraduation('boxdet-');
   renderYieldAnalysis('boxdet-');
@@ -19877,6 +20049,9 @@ function closeBoxDetail(){
     // v3.18：「+」不再是小圆浮窗，退出详情页后由 updateBoxActionBar 连同整条吸底条一起放回来
     if(!boxDetailCommitted && boxDetailPrevStateSnapshot){
       Object.assign(state, boxDetailPrevStateSnapshot);
+      // JSON 快照会把 seed: undefined（=跟随默认）整个丢掉，Object.assign 补不回来，得手动还原，
+      // 不然主面板会沿用详情页那只的银瓜子开关
+      state.seed = boxDetailPrevStateSnapshot.seed;
     }
     boxDetailEntryId = null;
     boxDetailPrevStateSnapshot = null;
@@ -20478,7 +20653,7 @@ const BOX_GRADE_CATS = ['不合格','和解','毕业','大毕业','超级毕业'
   '金帮不合格','金帮和解','金帮毕业','金帮大毕业','金帮超级毕业','视为毕业','邪修','打工','其他'];
 const BOX_GRADE_CAT_COLOR = {'视为毕业':FAKE_GRAD_COLOR, '邪修':XIEXIU_COLOR, '打工':'#7a4f9e', '其他':'#8a8f98'};
 function boxGradeCatColor(cat){ return BOX_GRADE_CAT_COLOR[cat] || tierStyleOf(cat).color; }
-function boxEntryBuild(entry){ return {selected:entry.selected, incAttr:entry.incAttr, decAttr:entry.decAttr}; }
+function boxEntryBuild(entry){ return {selected:entry.selected, incAttr:entry.incAttr, decAttr:entry.decAttr, seed:entry.seed}; }
 // aab/aac：照搬 getGradOverrideInfo 里那一段——有 aaa 可用且 2 槽效率≥1.63 判打工；
 // 效率不够但 a 食材覆盖率≥120% 也算打工；其余都是 aax报废（不合格）
 function boxAaxCategory(entry, x, availItems){
@@ -20805,7 +20980,7 @@ function boxEntryGradeScore(entry){
   if(!dtype || dtype==='energy') return null;
   if(!entry.selected || !entry.selected.some(x=>x!=null)) return null;
   try{
-    const labels = buildLabels({selected: entry.selected});
+    const labels = buildLabels({selected: entry.selected, seed: entry.seed});
     const persona = buildPersona({incAttr: entry.incAttr, decAttr: entry.decAttr});
     const ws = windowSizeOf(entry.level);
     let hasHelper = false;
@@ -21278,6 +21453,7 @@ document.getElementById('boxBatchUploadFileInput').addEventListener('change', as
   batchObserver.disconnect();
   boxSetProgressBar(fill, mascot, 100);
   Object.assign(state, prevState);
+  state.seed = prevState.seed; // 同上：undefined 不会进 JSON 快照，手动还原
   overlay.style.display = 'none';
 
   // 完美识别的直接静默入盒。盒子满了会静默 return——这里跟 pscSyncBox 一样记一下丢了几个，
@@ -25743,7 +25919,7 @@ function pvpFloorScoreFor(entry){
   const x = capFindDex(boxEffectiveFinalDex(entry.dex));
   if(!x) return null;
   try{
-    const realBuild = {selected: entry.selected, incAttr: entry.incAttr, decAttr: entry.decAttr};
+    const realBuild = {selected: entry.selected, incAttr: entry.incAttr, decAttr: entry.decAttr, seed: entry.seed};
     const baseBuild = {selected: ['fruitS','speedM',null,null,null], incAttr: entry.incAttr, decAttr: entry.decAttr};
     const realLabels = buildLabels(realBuild), baseLabels = buildLabels(baseBuild);
     const persona = buildPersona(realBuild);   // 假想配置沿用真实性格——只让"技能选择"这一个变量参与比较
@@ -25942,11 +26118,13 @@ function pvpResolvedEntry(entry){
    整条判档链里只有那一处看这个开关，PVP 的判档又全都从这里进，所以在入口临时把它钉成 false
    （＝通用版，下调生效），算完原样还回去，盒子 / 捕捉推荐那边照旧按用户自己的开关显示。
    全程同步执行，中途不会有别的代码读到被改过的值；也不调 saveUserPrefs，不会落盘。 */
+// 银瓜子开关同理：PVP 一律按"用了银瓜子"判档（SEED_FORCE=true），个人开关/默认设置都不影响分数
 function pvpBuildMyStats(){
-  const saved = userPrefs.capGradNewbieOn;
+  const saved = userPrefs.capGradNewbieOn, savedSeed = SEED_FORCE;
   userPrefs.capGradNewbieOn = false;
+  SEED_FORCE = true;
   try{ return pvpBuildMyStatsRaw(); }
-  finally{ userPrefs.capGradNewbieOn = saved; }
+  finally{ userPrefs.capGradNewbieOn = saved; SEED_FORCE = savedSeed; }
 }
 function pvpBuildMyStatsRaw(){
   const rows = {normal:[], shiny:[]};
