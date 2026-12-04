@@ -611,8 +611,9 @@
   /* 银瓜子开着时：上排＝升级后的副技能，中间银色箭头，下排＝原面板（原来那行，不动） */
   .ps-skills.ps-skills-up{ margin-bottom:0; }
   .ps-skill.ps-spacer{ visibility:hidden; }
-  .ps-seed-arrows{ display:flex; gap:8px; margin:1px 0 1px; }
-  .ps-seed-arrow{ flex:1 1 0; min-width:0; display:flex; justify-content:center; color:#8e99a6; }
+  /* 两行之间的竖向间距 = 方块之间的横向间距（.ps-skills 的 gap:8px），小三角就放在这 8px 里 */
+  .ps-seed-arrows{ display:flex; gap:8px; height:8px; margin:0; }
+  .ps-seed-arrow{ flex:1 1 0; min-width:0; display:flex; justify-content:center; align-items:center; color:#8e99a6; }
   .ps-seed-arrow svg{ display:block; }
   .ps-row2{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;}
   .ps-persona-capsule{ padding:8px 14px; }
@@ -13298,7 +13299,7 @@ function panelSeedUpgrades(){
   }
   return out.some(Boolean) ? out : null;
 }
-const SEED_UP_ARROW_SVG = '<svg viewBox="0 0 12 14" width="12" height="14"><path d="M6 1 L1.5 6.5 H4.5 V13 H7.5 V6.5 H10.5 Z" fill="currentColor"/></svg>';
+const SEED_UP_ARROW_SVG = '<svg viewBox="0 0 10 6" width="10" height="6"><path d="M5 0 L10 6 H0 Z" fill="currentColor"/></svg>';
 function renderPanelSummary(pfx){
   pfx = pfx || '';
   const el = document.getElementById(pfx+'panelSummaryBox');
