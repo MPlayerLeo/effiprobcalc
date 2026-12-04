@@ -620,7 +620,13 @@
   /* 银瓜子开着时：上排＝升级后的副技能，中间银色箭头，下排＝原面板（原来那行，不动） */
   .ps-skills.ps-skills-up{ margin-bottom:0; }
   .ps-skill.ps-spacer{ visibility:hidden; }
-  .grad-weak-reco{ margin-top:10px; font-size:17px; font-weight:800; color:#c0392b; line-height:1.45; }
+  .grad-weak-reco{ margin:14px auto 2px; max-width:300px; background:#f6f1e6; border-radius:10px; padding:8px 12px 6px; text-align:left; }
+  .gwr-sub{ font-size:12px; font-weight:700; color:#9a8f7a; margin-bottom:2px; }
+  .gwr-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:5px 0; }
+  .gwr-row + .gwr-row{ border-top:1px dashed #e2d8c4; }
+  .gwr-ing{ width:26px; height:26px; object-fit:contain; flex:none; display:block; }
+  .gwr-ing-txt{ flex:none; font-size:12px; font-weight:800; color:#6b5a3a; }
+  .gwr-names{ font-size:14.5px; font-weight:800; color:#4a4a46; text-align:right; }
   .ps-skill.ps-seed-pick{ cursor:pointer; -webkit-tap-highlight-color:transparent; user-select:none; transition:background .15s, border-color .15s, color .15s; }
   .ps-skill.ps-seed-pick.ps-seed-skip{ background:#efede8; border-color:#d6d1c6; color:#b3ab9b; }
   .ps-seed-arrow.ps-seed-skip{ color:#d6d1c6; }
@@ -11600,9 +11606,10 @@ function getGradOverrideInfo(){
   if(unavailReason){
     // 2026-12-04：不推荐使用的食材型按当前食材组合出评语——组合里出现的每种食材各给一行「X推荐 …」
     // （abb → a、b 两种；abc → 三种），没选组合时仍用数据表里那条（只写了 a 食材）
+    // 名单本身由 renderGraduation 渲染完后统一插成「换养」小块（injectWeakFoodRecoBlock），这里只把评语位腾空
     if(mappedType==='food' && state.type==='food'){
-      const multi = weakFoodPatternComment(rec, currentIngredientPattern(), weakComment);
-      if(multi) return {kind:'unavailable', heading:'不推荐使用', comment: multi};
+      const rows = weakFoodPatternRows(rec, currentIngredientPattern(), weakComment);
+      if(rows) return {kind:'unavailable', heading:'不推荐使用', comment: ''};
     }
     // v3.29：拉帝亚斯专属文案——她的"不推荐使用"是相对拉帝欧斯而言的，不是泛泛的弱，
     // 换成"如无毕业拉帝欧斯 不推荐使用"两行，其余不推荐使用的宝可梦不受影响
@@ -11659,24 +11666,53 @@ function ingredientRecoNames(ing){
   _ingRecoNamesCache[ing] = out;
   return out;
 }
-// 组合里出现的食材（按 a→b→c）各一行；某种食材一个推荐都没有（比如尾巴）就跳过那行。
-// 多行用 \n 分隔，gradCommentHtml 会按行拆
-function weakFoodPatternComment(rec, pattern, fallback){
-  if(!pattern) return null;
+// 组合里出现的食材（按 a→b→c）各一行 {ing, names}；没选组合时只给 a。
+// 某种食材一个推荐都没有（比如尾巴）就跳过那行；a 实在算不出来时退回数据表手写那条（"番茄推荐 喇叭芽 小猫怪"）
+function weakFoodPatternRows(rec, pattern, fallback){
   // 地鼠这种未进化形态不在 CAP_DEX 里，食材跟最终形态一样，借最终形态那行
   const x = capFindDex(rec[0]) || capFindDex(effectiveDexFor(rec[0]));
   if(!x) return null;
-  const slots = ['a','b','c'].filter(k=> pattern.includes(k));
+  const slots = ['a','b','c'].filter(k=> (pattern || 'a').includes(k));
   const ingOf = {a:x.ingA, b:x.ingB, c:x.ingC};
-  const lines = [];
+  const rows = [];
   slots.forEach(k=>{
     const ing = ingOf[k];
-    const names = ingredientRecoNames(ing).filter(n=> n !== rec[1]);
-    if(names.length) lines.push(ing+'推荐 '+names.join(' '));
-    else if(k==='a' && fallback && fallback.startsWith(ing+'推荐')) lines.push(fallback);
+    if(!ing) return;
+    let names = ingredientRecoNames(ing).filter(n=> n !== rec[1]);
+    if(!names.length && k==='a' && fallback && fallback.startsWith(ing+'推荐 ')){
+      names = fallback.slice((ing+'推荐 ').length).split(/\s+/).filter(Boolean);
+    }
+    if(names.length) rows.push({ing, names});
   });
-  if(!lines.length) return null;
-  return lines.join('\n');
+  return rows.length ? rows : null;
+}
+// 毕业判定框里的「换养」小块：引导语 + 每行 [食材图标 …… 宝可梦名右对齐]，浅底色
+function weakFoodRecoBlockHtml(rows){
+  return `<div class="grad-weak-reco"><div class="gwr-sub">想要这些食材，换养：</div>`
+    + rows.map(r=>{
+        const icon = (typeof ING_ICONS!=='undefined') ? ING_ICONS[r.ing] : null;
+        const ingHtml = icon ? `<img class="gwr-ing" src="${icon}" alt="${r.ing}" title="${r.ing}">` : `<span class="gwr-ing-txt">${r.ing}</span>`;
+        return `<div class="gwr-row">${ingHtml}<span class="gwr-names">${r.names.join(' · ')}</span></div>`;
+      }).join('')
+    + `</div>`;
+}
+// 渲染完毕业判定后统一插入（两条路都要：abb/aaa 走 unavailable、abc/aba/aax 走组合判废），
+// 邪修接管时不插——那时结论已经是"能用"，再劝换养会打架
+function injectWeakFoodRecoBlock(pfx){
+  const rec = getSelectedPokemonRecord();
+  if(!rec || !rec[4] || DEX_TYPE_MAP[rec[3]]!=='food' || state.type!=='food') return;
+  const box = document.getElementById(pfx+'gradBox');
+  const prim = box && box.querySelector('.grad-primary');
+  if(!prim || prim.querySelector('.grad-weak-reco')) return;
+  const g = prim.querySelector('.grad-grade');
+  if(g && XIEXIU_GRADES.indexOf(g.getAttribute('data-text')) >= 0) return;
+  const rows = weakFoodPatternRows(rec, currentIngredientPattern(), rec[5]);
+  if(!rows) return;
+  const comment = prim.querySelector('.grad-comment');
+  const anchor = (comment && comment.textContent.trim()) ? comment : (prim.querySelector('.grad-rule') || comment);
+  if(comment && !comment.textContent.trim()) comment.remove();
+  if(anchor && anchor.isConnected) anchor.insertAdjacentHTML('afterend', weakFoodRecoBlockHtml(rows));
+  else prim.insertAdjacentHTML('beforeend', weakFoodRecoBlockHtml(rows));
 }
 function renderForcedGradeBox(el, borderClass, overrideInfo, xiexiu){
   const isSpecialGrade = overrideInfo.gradeName==='aax打工';
@@ -11706,23 +11742,12 @@ function renderForcedGradeBox(el, borderClass, overrideInfo, xiexiu){
   const xc = xiexiuChaseInfo(currentLabels(), currentPersona(), xiexiu);
   const chaseHtml = (xc.b70 ? xiexiuChaseBlockHtml(70, xc.b70, overrideInfo.strike) : '')
                   + (xc.b80 ? xiexiuChaseBlockHtml(80, xc.b80, overrideInfo.strike) : '');
-  // 不推荐使用的食材型（地鼠/袋兽…）选了 abc/aba/aax 时走的是这条组合判废路，评语被「病入膏肓」这类盖掉了，
-  // 这里在评语下面补上组合里每种食材的推荐名单（跟 abb/aaa 走 unavailable 那条路时同一份内容）
-  let weakRecoHtml = '';
-  if(!xiexiu){
-    const wrec = getSelectedPokemonRecord();
-    if(wrec && wrec[4] && DEX_TYPE_MAP[wrec[3]]==='food' && state.type==='food'){
-      const txt = weakFoodPatternComment(wrec, currentIngredientPattern(), wrec[5]);
-      if(txt) weakRecoHtml = `<div class="grad-weak-reco">` + txt.split('\n').map(l=>`<div class="grad-comment-line">${l}</div>`).join('') + `</div>`;
-    }
-  }
   el.innerHTML = `${foodCoverageHtml}${conversionNoteHtml}<div class="grad-outer ${borderClass}"><div class="grad-inner">
       <div class="grad-primary">
         ${headingHtml}
         <div class="grad-grade" data-text="${gradeName}" style="color:${color}; font-size:36px; ${strikeStyle}"></div>
         <div class="grad-rule" style="border-top:3px solid ${color}; width:56%; margin:10px auto;"></div>
         <div class="grad-comment" style="color:${color}; font-size:28px;">${gradCommentHtml(commentText)}</div>
-        ${weakRecoHtml}
       </div>
       ${chaseHtml}
       ${build7080NotesBlock(!!xc.b70, !!xc.b80)}
@@ -11937,6 +11962,7 @@ function renderGraduation(pfx){
     finally{ state.seed = saved; GRAD_PROBE = false; }
   }
   withGradSeed(()=> renderGraduationCore(pfx));
+  injectWeakFoodRecoBlock(pfx);
   if(seedProbe && seedProbe.grade){
     const box = document.getElementById(pfx+'gradBox');
     const prim = box && box.querySelector('.grad-primary');
