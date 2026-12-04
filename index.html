@@ -17157,7 +17157,7 @@ function capBuildFood(ingName){
     };
     recs.push(mk(false)); if(x.stage==='徽章') recs.push(mk(true));
   });
-  recs.sort((a,b)=> b.value-a.value); return recs;
+  recs.sort((a,b)=> capFoodRankCmp(a, b, 'value')); return recs;
 }
 function capBuildSkill(sub){
   const byEffect = CAP_SKILL_BY_EFFECT[sub];
@@ -17616,13 +17616,28 @@ function capSkillLine2(rec, sub){
 }
 
 /* ================= 食材总览柱状图（纵向：柱子向上生长） ================= */
+/* 食材排名的比较器（2026-12-04）：产量在浮点误差内相等时算打平，不让最后几位小数决定名次。
+   起因：番茄的伦琴猫(间隔2400/食材20%)和暴雪王(3000/25%)每日产量数学上完全相等，
+   以前直接 b-a 排，谁第一看浮点噪声——70 级暴雪王、50/60/80 级伦琴猫，「榜首」来回跳。
+   打平后依次比：① 该食材的推荐标（推荐 > 可用 > 不宜，伦琴猫番茄是推荐、暴雪王只是可用）
+   ② 图鉴号小的在前 ③ 不带徽章的在前。只影响并列时的先后，榜首产量数值（邪修/恐怖门槛用的）不变 */
+const CAP_RECO_RANK = {green:2, yellow:1, red:0};
+function capFoodRankCmp(a, b, key){
+  const va = a[key] || 0, vb = b[key] || 0;
+  if(Math.abs(vb - va) > 1e-9 * Math.max(Math.abs(va), Math.abs(vb), 1)) return vb - va;
+  const ra = CAP_RECO_RANK[a.reco && a.reco.level] || 0, rb = CAP_RECO_RANK[b.reco && b.reco.level] || 0;
+  if(ra !== rb) return rb - ra;
+  const da = parseInt(String(a.x.dex).slice(1), 10) || 0, db = parseInt(String(b.x.dex).slice(1), 10) || 0;
+  if(da !== db) return da - db;
+  return (a.medal ? 1 : 0) - (b.medal ? 1 : 0);
+}
 function capBuildFoodChart(){
   const foods = Object.keys(CAP_ING_ENERGY).filter(f=> f!=='尾巴');
   const bars = [];
   foods.forEach(f=>{
     const recs = capBuildFood(f).map(r=> ({...r, totalE: r.value * CAP_ING_ENERGY[f]})).filter(r=>r.totalE>0);
     if(!recs.length) return;
-    recs.sort((a,b)=> b.totalE-a.totalE);
+    recs.sort((a,b)=> capFoodRankCmp(a, b, 'totalE'));
     bars.push({food:f, ingE:CAP_ING_ENERGY[f], recs, top: recs[0].totalE});
   });
   bars.sort((a,b)=> b.top-a.top);
