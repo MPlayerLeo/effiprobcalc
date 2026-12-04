@@ -608,6 +608,12 @@
   .ps-skill.blue{background:var(--blue-bg); border-color:var(--blue-bd); color:var(--blue-tx);}
   .ps-skill.white{background:var(--white-bg); border-color:var(--white-bd); color:var(--white-tx);}
   .ps-skill.empty{background:#eee; border-color:#ccc; color:#999;}
+  /* 银瓜子开着时：上排＝升级后的副技能，中间银色箭头，下排＝原面板（原来那行，不动） */
+  .ps-skills.ps-skills-up{ margin-bottom:0; }
+  .ps-skill.ps-spacer{ visibility:hidden; }
+  .ps-seed-arrows{ display:flex; gap:8px; margin:1px 0 1px; }
+  .ps-seed-arrow{ flex:1 1 0; min-width:0; display:flex; justify-content:center; color:#8e99a6; }
+  .ps-seed-arrow svg{ display:block; }
   .ps-row2{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;}
   .ps-persona-capsule{ padding:8px 14px; }
   .ps-type{display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
@@ -13265,10 +13271,54 @@ function buildEnergyCompareHtml(){
     : '<span class="ps-compare-highlight">同速度+果s</span>';
   return `<div class="ps-compare-row">能量产出是${speedFruitText}<span class="ps-compare-xxxname" style="color:${xxxColor};">${xxxInfo.name}</span>满包产量的<span class="ps-compare-highlight">${ratio.toFixed(3)}</span>倍</div>`;
 }
+/* 银瓜子开着时每个槽位升级成了什么（只看已解锁的槽，跟开关圆圈上的数字同口径）：
+   速S/食S/技S 按 applyUpgrade；持有上升只认用户自己在持有上限那里选过的档位（不自动升），
+   把原档位和生效档位各自排序后一一对应（s→m、m→L）。返回长度 5 的数组，没升级的位置是 null */
+const SEED_UP_CARRY_ID = {s:'invS', m:'invM', l:'invL'};
+function panelSeedUpgrades(){
+  if(!state.selectedDex || !seedOnOf(state)) return null;
+  const unlocked = seedUnlockedSlots();
+  const raw = rawLabelsOf(state.selected), up = applyUpgrade(raw);
+  const CAT_TO_ID = {B1:'speedM', B2:'ingM', B3:'skillM'};
+  const out = [null,null,null,null,null];
+  for(let i=0;i<Math.min(unlocked,5);i++){
+    if(raw[i] && raw[i]!==up[i] && CAT_TO_ID[up[i]]) out[i] = CAT_TO_ID[up[i]];
+  }
+  const slots = [];
+  for(let i=0;i<Math.min(unlocked,5);i++){
+    const t = CARRY_SUB_SKILL_TIER[state.selected[i]];
+    if(t) slots.push({i, t});
+  }
+  if(slots.length){
+    const eff = withRealLevelYield(state.levelReal, ()=> currentCarrySubTiers());
+    if(eff && eff.length===slots.length){
+      slots.sort((a,b)=> CARRY_SUB_ORDER[a.t]-CARRY_SUB_ORDER[b.t]);
+      slots.forEach((sl,k)=>{ if(eff[k] && eff[k]!==sl.t) out[sl.i] = SEED_UP_CARRY_ID[eff[k]]; });
+    }
+  }
+  return out.some(Boolean) ? out : null;
+}
+const SEED_UP_ARROW_SVG = '<svg viewBox="0 0 12 14" width="12" height="14"><path d="M6 1 L1.5 6.5 H4.5 V13 H7.5 V6.5 H10.5 Z" fill="currentColor"/></svg>';
 function renderPanelSummary(pfx){
   pfx = pfx || '';
   const el = document.getElementById(pfx+'panelSummaryBox');
   if(!el) return;
+  const seedUps = panelSeedUpgrades();
+  let upHtml = '';
+  if(seedUps){
+    let topHtml = '', arrowHtml = '';
+    seedUps.forEach(id=>{
+      if(id){
+        const def = SKILL_DEFS.find(s=>s.id===id);
+        topHtml += `<div class="ps-skill ${def.color}">${SKILL_ABBR[id]}</div>`;
+        arrowHtml += `<div class="ps-seed-arrow">${SEED_UP_ARROW_SVG}</div>`;
+      } else {
+        topHtml += `<div class="ps-skill ps-spacer">—</div>`;
+        arrowHtml += `<div class="ps-seed-arrow"></div>`;
+      }
+    });
+    upHtml = `<div class="ps-skills ps-skills-up">${topHtml}</div><div class="ps-seed-arrows">${arrowHtml}</div>`;
+  }
   let skillsHtml = '';
   for(let i=0;i<5;i++){
     const id = state.selected[i];
@@ -13303,6 +13353,7 @@ function renderPanelSummary(pfx){
   }
 
   el.innerHTML = `<div class="panel-summary">
+      ${upHtml}
       <div class="ps-skills">${skillsHtml}</div>
       <div class="ps-row2">
         <div class="persona-capsule ps-persona-capsule">${personaCapsuleInnerHtml(true)}</div>
