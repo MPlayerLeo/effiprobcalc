@@ -23882,9 +23882,12 @@ function islandMapDist(map, typeKey){
   if(!total) return [];
   const rows = Object.keys(cnt).map(name=>{
     const t = islandTags.find(x=>x.name === name);
-    return {name, count:cnt[name], pct:Math.round(cnt[name]/total*1000)/10, color:t ? t.color : ISLAND_NO_TAG_COLOR};
+    return {name, count:cnt[name], pct:Math.round(cnt[name]/total*1000)/10, color:t ? t.color : ISLAND_NO_TAG_COLOR,
+            score: t ? (Number(t.score) || 0) : 0, untagged: !t};
   });
-  rows.sort((a,b)=> b.count - a.count);
+  // 2026-12-08：色条/图例从左到右按标签分值从高到低排（以前按数量多少）。
+  // 未标记按 0 分算；同分时未标记排后面，再按数量多的在前
+  rows.sort((a,b)=> (b.score - a.score) || ((a.untagged?1:0) - (b.untagged?1:0)) || (b.count - a.count));
   return rows;
 }
 function islandBarHtml(dist, tall){
