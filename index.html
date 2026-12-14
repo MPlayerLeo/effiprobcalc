@@ -936,6 +936,7 @@
      真正的位置由 planPositionSumBar() 每次显示时按 #pageActionBar 的实际位置现算现贴 */
   .plan-sum-bar{
     display:none; position:fixed; left:0; right:0; bottom:110px; z-index:1089;
+    transform:translateZ(0); will-change:transform;   /* 2026-12-14：同切换栏的合成层加固 */
     justify-content:center; gap:14px; flex-wrap:wrap;
     padding:8px 12px; background:var(--panel); border-top:1px solid var(--line);
     box-shadow:0 -4px 14px rgba(0,0,0,.07);
@@ -974,6 +975,7 @@
   .plan-sumbar-fill{
     display:none; position:fixed; left:0; right:0; background:var(--panel);
     z-index:1088; pointer-events:none;
+    transform:translateZ(0); will-change:transform;
   }
   .plan-sumbar-fill.on{ display:block; }
   .page-act-btn.page-act-btn-off:hover{ filter:none; }
@@ -18468,6 +18470,7 @@ function resetBottomAfterKeyboard(){
     window.scrollTo(0, y + 1);
     window.scrollTo(0, y);                      // 抖回原位，用户看不出来
     if(typeof positionTabIndicator==='function') positionTabIndicator();
+    if(typeof planRepositionSumBarIfOn==='function') planRepositionSumBarIfOn();
     const p4 = document.getElementById('page4');
     if(p4 && p4.classList.contains('active-page')) applyCapHeaderStickyOffset();
   }, 320);
@@ -26092,39 +26095,45 @@ function pwaBannerTopFromBottom(){
   if(!b || b.style.display==='none' || !b.classList.contains('pwa-banner-show')) return 0;
   return (parseFloat(b.style.bottom) || 0) + b.offsetHeight;
 }
+/* 2026-12-14 第二次修（用户 iPhone 添加到桌面版实拍）：资源总计条和下面那条白色补缝条都改成【只按"离视口底多少 px"定位】，
+   全部用 offsetHeight / CSS 的 bottom 值相加，不再用 getBoundingClientRect / innerHeight 量。
+   原来补缝条写的是 style.top（量出来的屏幕坐标），iOS 弹出/收起软键盘（改增强颗数的输入框）时视口高度变了、
+   固定定位元素又会被系统挪来挪去，量到的是那一刻的歪坐标——键盘收起后条子悬在屏幕中间、
+   底下拖着一大块白（实拍图 1），或者条子回到底部了、补缝条还留在中间一道白杠（实拍图 2）。
+   全都锚在底边以后，跟视口高度、键盘、滚动都无关，算出来的永远是同一个数。 */
+function planTabBarH(){
+  const t = document.getElementById('tabBar');
+  return t ? t.offsetHeight : 63;
+}
 function planPositionSumBar(bar){
   const act = document.getElementById('pageActionBar');
   const visible = act && getComputedStyle(act).display !== 'none';
   const pwaTop = pwaBannerTopFromBottom();
+  const tabH = planTabBarH();
+  let base;
   if(visible){
-    const r = act.getBoundingClientRect();
-    bar.style.bottom = Math.max(0, Math.round(window.innerHeight - r.top), Math.round(pwaTop)) + 'px';
+    // 按钮条自己就是 bottom:切换栏高度 贴着的，它的顶边离视口底＝bottom＋自身高度
+    base = (parseFloat(getComputedStyle(act).bottom) || tabH) + act.offsetHeight;
   } else {
-    // 按钮条整条隐藏时（小圆浮窗模式）跟按钮条模式一个道理：直接贴切换栏的顶边，球本身
-    // z-index 更高会正常叠在条子上面露出来（跟按钮条模式下条子贴 actionBar 顶边、球叠在
-    // 上面是同一个效果）；固定 24px 起不到这个作用——条子会整条陷进切换栏区域里，
-    // 跟下面 planPositionSumBarFill() 算出来的高度就会是负数，等于没堵
-    const tabbar = document.getElementById('tabBar');
-    const tb = tabbar ? tabbar.getBoundingClientRect().top : (window.innerHeight - 63);
-    bar.style.bottom = Math.max(24, Math.round(window.innerHeight - tb), Math.round(pwaTop)) + 'px';
+    // 按钮条整条隐藏时（小圆浮窗模式）直接贴切换栏顶边，球本身 z-index 更高会叠在条子上面露出来
+    base = Math.max(24, tabH);
   }
+  bar.style.bottom = Math.round(Math.max(base, pwaTop)) + 'px';
 }
-/* 条子下边到切换栏顶边之间，不管是按钮条模式的那道 50px 透明空档，还是小圆浮窗模式下
-   两者中间空出来的一整块，都用一条满屏宽的白条盖过去——球和切换栏本身 z-index(1100)
-   比这条白条(1088)高得多，会正常叠在最上面，不会被挡住。两种模式量法不同，其它一律不用管。 */
+/* 条子下边到切换栏顶边之间用一条满屏宽的白条盖过去——球和切换栏本身 z-index(1100)
+   比这条白条(1088)高得多，会正常叠在最上面。同样只用底边距离：bottom＝切换栏高度−2（多贴 2px 盖住取整误差），
+   高度＝条子 bottom − 切换栏高度 + 2 */
 function planPositionSumBarFill(){
   const fill = document.getElementById('planSumBarFill');
   const bar = document.getElementById('planSumBar');
-  const tabbar = document.getElementById('tabBar');
   if(!fill || !bar) return;
-  if(!bar.classList.contains('on') || !tabbar){ fill.classList.remove('on'); return; }
-  const barR = bar.getBoundingClientRect();
-  const tabR = tabbar.getBoundingClientRect();
-  const top = Math.round(barR.bottom);
-  const bottom = Math.round(tabR.top) + 2;   // 多贴 2px 盖住取整误差，反正切换栏层级更高不怕盖住
-  const h = bottom - top;
+  if(!bar.classList.contains('on')){ fill.classList.remove('on'); return; }
+  const tabH = planTabBarH();
+  const barBottom = parseFloat(bar.style.bottom) || 0;
+  const h = Math.round(barBottom - tabH + 2);
   if(h <= 0){ fill.classList.remove('on'); return; }
-  fill.style.top = top + 'px';
+  fill.style.top = 'auto';
+  fill.style.bottom = Math.max(0, tabH - 2) + 'px';
   fill.style.height = h + 'px';
   fill.classList.add('on');
 }
