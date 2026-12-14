@@ -388,7 +388,11 @@
     font-family: "Zen Kaku Gothic New","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
   }
   *{box-sizing:border-box;}
-  html{ background:#efe9d8; overscroll-behavior-y:none; }
+  /* touch-action:manipulation 关掉 iOS 的"双击"手势（拖动/双指缩放照常）：盒子里同一只连点两下
+     （第一下出气泡、第二下进详情）会被 iOS 当成双击，去滚背后的页面——底下的页面莫名往下跳一截。
+     touch-action 沿祖先链取交集，挂在 html 上全站生效；单独写了 pan-y/none 的元素交集后还是
+     它们自己那套。盒子格子上另外显式写了一遍（见 .box-grid-item），双保险 */
+  html{ background:#efe9d8; overscroll-behavior-y:none; touch-action:manipulation; }
   body{
     margin:0; background:linear-gradient(180deg,#efe9d8 0%, #e7e0cc 100%);
     color:var(--ink); padding:calc(24px + env(safe-area-inset-top, 0px)) 16px 156px;
@@ -1301,7 +1305,7 @@
   /* min-width:0：格子是 grid 项，默认 min-width:auto 会按内容最小尺寸撑开——
      昵称 white-space:nowrap 的最小内容宽度就是整行文字的宽度，之前没写这条，
      长昵称会把格子（进而整行）撑爆，下面 .box-grid-label 的省略号截断因此从没真正生效过 */
-  .box-grid-item{ position:relative; display:flex; flex-direction:column; align-items:center; min-width:0; cursor:pointer; user-select:none; -webkit-touch-callout:none; }
+  .box-grid-item{ position:relative; display:flex; flex-direction:column; align-items:center; min-width:0; cursor:pointer; user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
   /* 多选态下按住格子 0.25s 之后才算"滑动多选"，头 0.25s 里页面必须还能正常上下滚
      （原来这里是 touch-action:none，等于多选态一开整页就滑不动了，想往下翻看看还剩哪几只，
      手一划就把沿途的全勾上）。所以这里只挡横向，纵向交给浏览器；真正进入拖选之后
